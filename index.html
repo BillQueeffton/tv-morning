@@ -78,6 +78,7 @@ body.dream #hello{opacity:.85}
 body.dream #shadeB{height:420px;opacity:1;background:linear-gradient(rgba(18,17,13,0),rgba(18,17,13,.5))}
 body.dream #hello *,body.dream #capS{color:#f6efe0!important}
 body.dream #hello,body.dream #capT,body.dream #capS{text-shadow:0 2px 24px rgba(0,0,0,.7),0 0 4px rgba(0,0,0,.35)}
+.app.tile.focus{transform:scale(1.06)}
 .app.np{width:auto;padding:0 26px;background:#2b241c;color:#f6efe0}
 </style>
 </head>
@@ -305,7 +306,11 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
  if(v=="sydney"){t="Sydney this week";s="Most popular club nights on Resident Advisor, next 7 days";loadSydney();
    b=SYD.length?'<div class="box"><table class="tbl"><tr><th>DAY</th><th>EVENT</th><th>VENUE</th><th>LINE-UP</th></tr>'+SYD.map(function(x){return'<tr><td class="mono">'+DAYS[x.day.getDay()].toUpperCase()+" "+x.day.getDate()+'</td><td class="serif" style="font-size:24px">'+esc(x.title)+'</td><td>'+esc(x.venue)+'</td><td style="font-size:17px;color:#b9ae96">'+esc(x.artists)+'</td></tr>'}).join("")+'</table></div>':'<div class="box" style="font-size:24px;color:#b9ae96">Listings didn\'t load. Check the Wi-Fi.</div>'}
  if(v=="settings"){$("dTitle").textContent="Customise";$("dSub").textContent="Changes save straight away and stay on the TV";$("detail").className="open";renderSettings();return}
- if(v=="apps"){t="All apps";s="";b='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:20px">'+CFG.apps.map(function(a){return'<div class="app f" style="width:auto;height:120px;font-size:24px" data-launch="'+a[1]+'">'+a[0]+'</div>'}).join("")+'</div>'}
+ if(v=="apps"){t="All apps";s="Every app on the TV";var list=allApps();
+   b='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">'+list.map(function(a){var img=banner(a.pkg),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
+    return'<div class="app f tile" style="width:auto;height:auto;flex-direction:column;padding:0;overflow:hidden;background:#24221b" data-launch="'+esc(a.pkg)+'">'+
+     (img?(ic?'<div style="height:150px;display:flex;align-items:center;justify-content:center;width:100%"><img src="'+img+'" style="width:84px;height:84px"></div><p style="margin:0 0 14px;font-size:17px">'+esc(a.label)+'</p>':'<img src="'+img+'" style="width:100%;aspect-ratio:16/9;display:block">')
+     :'<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:21px;padding:0 10px;text-align:center">'+esc(a.label)+'</div>')+'</div>'}).join("")+'</div>'}
  var NAVV=[["surf","Surf"],["jump","Jump"],["tide","Tide"],["weather","Weather"],["week","Week"],["tomorrow","Tomorrow"],["events","Events"]];
  if(NAVV.some(function(x){return x[0]==v})&&v!="events"){var chips=NAVV.filter(function(x){return x[0]!=v}).map(function(x){return'<div class="app f" style="width:auto;padding:0 20px;height:54px;font-size:17px" data-open="'+x[0]+'">'+x[1]+'</div>'}).join(""),FB='<p id="fbDone" class="mono" style="color:#9fd4a8;margin:0 0 0 12px"></p></div>';
   if(b.indexOf(FB)>=0)b=b.replace(FB,'<p id="fbDone" class="mono" style="color:#9fd4a8;margin:0 0 0 12px"></p><div style="margin-left:auto;display:flex;gap:10px">'+chips+'</div></div>');
@@ -416,7 +421,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="1.9 · 16 Nov";
+var VERSION="2.0 · 16 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -446,7 +451,7 @@ function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;fo
    '<span style="width:24px"></span>'+chip("−",false,'lvl|'+p.id+'|volume|-2')+'<p style="margin:0;width:150px;text-align:center;font-size:20px">Volume '+p.volume+'%</p>'+chip("+",false,'lvl|'+p.id+'|volume|2')+'</div>'})}
  if(setSec=="phone"){var u=HAS&&Native.remoteUrl?Native.remoteUrl():"";h=note("Control the TV from your iPhone. It must be on the same Wi-Fi as the TV.")+
   (u?'<p class="lab" style="color:#8a8270;margin:26px 0 10px">OPEN THIS IN SAFARI</p><p class="mono" style="font-size:40px;margin:0;color:#f6efe0">'+esc(u.replace("http://",""))+'</p><p style="font-size:20px;color:#b9ae96;margin:26px 0 0">Then tap Share → Add to Home Screen. It opens like an app from then on.<br>The 4 digits at the end are your code. Anyone without it is refused.</p>':'<p style="font-size:22px">The TV isn\'t on Wi-Fi right now.</p>')}
- if(setSec=="system"){h=statusBody()}
+ if(setSec=="system"){h=statusBody()+(HAS&&Native.isHome?'<div style="margin-top:22px;display:flex;gap:14px;align-items:center"><p class="lab" style="color:#8a8270;margin-right:8px">HOME BUTTON OPENS</p>'+chip("Morning",Native.isHome(),"home|1")+chip("Google TV home",!Native.isHome(),"home|0")+'</div>':"")}
  if(setSec=="wake"){h=note("The app comes to the front at these times and tries to switch the TV on. A morning time runs the sunrise: OK on the remote wakes you up now, Back gives you 10 more minutes.")+'<div style="margin-bottom:22px">'+chip(PREFS.alarmOn?"Alarm on":"Alarm off",PREFS.alarmOn,"alarmT")+'</div>'+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
   '<div style="margin-top:40px">'+chip("Reset everything to default",false,"reset")+'</div>'}
  return h}
@@ -461,10 +466,17 @@ function setAction(a){var k=a.split("|"),i;
  if(k[0]=="lvl"){var p=CFG.profiles.filter(function(x){return x.id==k[1]})[0],v=Math.max(0,Math.min(100,p[k[2]]+(+k[3])));PREFS.prof[k[1]]=PREFS.prof[k[1]]||{};PREFS.prof[k[1]][k[2]]=v;savePrefs();if(profile().id==k[1])applyProfile(true);renderSettings(a);return}
  if(k[0]=="wake"){var w=PREFS.wake;i=w.indexOf(k[1]);if(i>=0)w.splice(i,1);else w.push(k[1]);w.sort(function(x,y){return(+x.replace(":",""))-(+y.replace(":",""))});savePrefs();if(openView=="settings")renderSettings(a);return}
  if(k[0]=="alarmT"){PREFS.alarmOn=!PREFS.alarmOn;savePrefs();renderSettings(a);return}
+ if(k[0]=="home"){Native.setHome(k[1]=="1");renderSettings(a);return}
  if(k[0]=="refresh"){refresh();toast("Refreshing…");setTimeout(function(){if(openView=="settings")renderSettings(a)},4000);return}
  if(k[0]=="update"){checkUpdate();toast("Checking GitHub…");setTimeout(function(){if(openView=="settings")renderSettings(a)},5000);return}
  if(k[0]=="reset"){PREFS=JSON.parse(JSON.stringify(PDEF));try{localStorage.removeItem("bias");localStorage.removeItem("jumpLimit")}catch(e){}savePrefs();location.reload()}}
 
+
+/* ---------- launcher: every installed app ---------- */
+var APPS=null,BAN={};
+function allApps(){if(APPS)return APPS;try{APPS=HAS&&Native.allApps?JSON.parse(Native.allApps()):[]}catch(e){APPS=[]}
+ if(!APPS.length)APPS=CFG.apps.map(function(a){return{label:a[0],pkg:a[1]}});return APPS}
+function banner(p){if(BAN[p]!=null)return BAN[p];try{BAN[p]=HAS&&Native.appBanner?Native.appBanner(p)||"":""}catch(e){BAN[p]=""}return BAN[p]}
 /* ---------- TV layer: what's playing and jump back in ---------- */
 var NP=null,RECENT=[];
 function readTV(){if(!HAS||!Native.nowPlaying)return;try{var n=Native.nowPlaying();stat("np",n!=="denied",n==="denied"?"permission not granted":"ok");NP=n&&n!=="denied"?JSON.parse(n):null}catch(e){NP=null}
