@@ -78,6 +78,12 @@ body.dream #hello{opacity:.85}
 body.dream #shadeB{height:420px;opacity:1;background:linear-gradient(rgba(18,17,13,0),rgba(18,17,13,.5))}
 body.dream #hello *,body.dream #capS{color:#f6efe0!important}
 body.dream #hello,body.dream #capT,body.dream #capS{text-shadow:0 2px 24px rgba(0,0,0,.7),0 0 4px rgba(0,0,0,.35)}
+#dock .app.bt{width:176px;height:99px;padding:0;overflow:hidden;background:#24221b;position:relative;justify-content:center}
+#dock .app.bt img{width:100%;height:100%;object-fit:cover;display:block}
+#dock .app.bt span{font-size:17px;padding:0 8px;text-align:center}
+#dock .app.bt .bk{position:absolute;left:8px;top:8px;font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;color:#12110d;background:#e08a4f;padding:4px 6px;border-radius:5px}
+#dock .app.ut{width:99px;height:99px;flex-direction:column;gap:6px;background:#2a2820;color:#d4c59e}
+#dock .app.ut span{font-size:13px;color:#b9ae96}
 .app.tile.focus{transform:scale(1.06)}
 .app.np{width:auto;padding:0 26px;background:#2b241c;color:#f6efe0}
 </style>
@@ -261,10 +267,19 @@ function renderCards(){var m=mode(),H=F.hourly,MH=M.hourly,day=F.daily,h=Math.ma
 function tideSVG(h,w,ht,col){var sl=M.hourly.sea_level_height_msl,mn=Math.min.apply(null,sl.slice(h,h+24)),mx=Math.max.apply(null,sl.slice(h,h+24)),pts=[];
  for(var i=0;i<=24;i++){var v=sl[h+i];if(v==null)break;pts.push((i/24*w).toFixed(1)+","+(ht-6-((v-mn)/((mx-mn)||1))*(ht-12)).toFixed(1))}
  return '<svg width="100%" height="'+ht+'" viewBox="0 0 '+w+' '+ht+'" preserveAspectRatio="none"><polyline points="'+pts.join(" ")+'" fill="none" stroke="'+col+'" stroke-width="3"/><circle cx="8" cy="'+pts[0].split(",")[1]+'" r="7" fill="#f6efe0"/></svg>'}
-function renderDock(){var m=mode(),names=m=="evening"?CFG.dockEvening:CFG.dockMorning,h="",used=[],n=0;readTV();renderPlay();
- RECENT.slice(0,2).forEach(function(a){if(n<5){used.push(a[1]);n++;h+='<div class="app f np" data-launch="'+esc(a[1])+'"><span class="mono" style="font-size:12px;color:#e08a4f;margin-right:10px">BACK IN</span>'+esc(a[0])+'</div>'}});
- names.forEach(function(nm){var a=CFG.apps.filter(function(x){return x[0]==nm})[0];if(a&&used.indexOf(a[1])<0&&n<5){n++;h+='<div class="app f" data-launch="'+a[1]+'">'+a[0]+'</div>'}});
- h+='<div class="app f" data-open="events">Events</div><div class="app f" data-open="apps">All apps</div><div class="app f" data-launch="com.tcl.tv">Inputs</div><div class="app f" data-open="settings" style="width:150px;color:#b9ae96">Customise</div>';
+var HIDE=/projengmenu|com\.tcl\.suspension|^com\.tcl\.tv$|launcher|au\.stewart\.morning/;
+var ICON={inputs:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M8 14h8"/></svg>',
+ quick:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+ apps:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>',
+ custom:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>'};
+var TVDEF=["com.netflix.ninja","au.com.stan.and","com.google.android.youtube.tv","au.net.abc.iview","com.spotify.tv.android","com.disney.disneyplus","com.amazon.amazonvideo.livingroom","com.sbs.ondemand.tv"];
+function appLabel(p){var a=allApps().filter(function(x){return x.pkg==p})[0];return a?a.label:p}
+function bannerTile(p,label,extra){var img=banner(p),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
+ return'<div class="app f bt" data-launch="'+esc(p)+'" title="'+esc(label)+'">'+(img&&!ic?'<img src="'+img+'">':(img?'<img src="'+img+'" style="width:52px;height:52px;object-fit:contain;margin-right:10px">':'')+'<span>'+esc(label)+'</span>')+(extra||"")+'</div>'}
+function renderDock(){readTV();renderPlay();var h="",used=[],n=0,MAXB=6,have=allApps().map(function(a){return a.pkg});
+ RECENT.slice(0,2).forEach(function(a){if(n<MAXB&&!HIDE.test(a[1])){used.push(a[1]);n++;h+=bannerTile(a[1],a[0],'<b class="bk">BACK IN</b>')}});
+ (PREFS.tvRow||TVDEF).forEach(function(p){if(n<MAXB&&used.indexOf(p)<0&&(!HAS||have.indexOf(p)>=0)){used.push(p);n++;h+=bannerTile(p,appLabel(p))}});
+ h+='<div class="app f ut" data-open="inputs">'+ICON.inputs+'<span>Inputs</span></div><div class="app f ut" data-launch="com.tcl.suspension">'+ICON.quick+'<span>Quick panel</span></div><div class="app f ut" data-open="apps">'+ICON.apps+'<span>All apps</span></div><div class="app f ut" data-open="settings">'+ICON.custom+'<span>Customise</span></div>';
  $("dock").innerHTML=h;}
 function renderWeekLine(){var d=new Date(),h="";if(!CAL.length){$("weekLine").innerHTML='<span style="color:#b9ae96">Connect your calendar to see the week</span>';return}
  CAL.filter(function(e){return e.start>=new Date(d.getFullYear(),d.getMonth(),d.getDate())}).slice(0,3).forEach(function(e,i){var today=e.start.toDateString()==d.toDateString();h+='<span><b style="font-weight:500;'+(today?"color:#e08a4f":"")+'">'+(today?"Today":DAYS[e.start.getDay()])+'</b> '+(e.allDay?"":e.start.getHours()+":"+pad(e.start.getMinutes())+" ")+esc(e.title)+'</span>'});
@@ -306,7 +321,12 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
  if(v=="sydney"){t="Sydney this week";s="Most popular club nights on Resident Advisor, next 7 days";loadSydney();
    b=SYD.length?'<div class="box"><table class="tbl"><tr><th>DAY</th><th>EVENT</th><th>VENUE</th><th>LINE-UP</th></tr>'+SYD.map(function(x){return'<tr><td class="mono">'+DAYS[x.day.getDay()].toUpperCase()+" "+x.day.getDate()+'</td><td class="serif" style="font-size:24px">'+esc(x.title)+'</td><td>'+esc(x.venue)+'</td><td style="font-size:17px;color:#b9ae96">'+esc(x.artists)+'</td></tr>'}).join("")+'</table></div>':'<div class="box" style="font-size:24px;color:#b9ae96">Listings didn\'t load. Check the Wi-Fi.</div>'}
  if(v=="settings"){$("dTitle").textContent="Customise";$("dSub").textContent="Changes save straight away and stay on the TV";$("detail").className="open";renderSettings();return}
- if(v=="apps"){t="All apps";s="Every app on the TV";var list=allApps();
+ if(v=="inputs"){t="Inputs";s="Switch straight to what's plugged in";var ins=[];try{ins=HAS&&Native.inputs?JSON.parse(Native.inputs()):[]}catch(e){}
+   if(!ins.length)b='<div class="box" style="font-size:22px">The TV didn\'t list any inputs. <span class="app f" data-launch="com.tcl.tv" style="display:inline-flex;width:auto;padding:0 22px;margin-left:16px">Open TCL inputs</span></div>';
+   else{ins.sort(function(a,b){return a.label.localeCompare(b.label,undefined,{numeric:true})});
+   b='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px">'+ins.map(function(i){return'<div class="app f" style="width:auto;height:180px;flex-direction:column;gap:12px;'+(i.connected?'':'opacity:.55')+'" data-input="'+esc(i.id)+'">'+ICON.inputs.replace(/34/g,"56")+'<span style="font-size:26px">'+esc(i.label||"Input")+'</span><span class="mono" style="font-size:13px;color:'+(i.connected?'#9fd4a8':'#8a8270')+'">'+(i.connected?'CONNECTED':'NOTHING PLUGGED IN')+'</span></div>'}).join("")+
+    '<div class="app f" style="width:auto;height:180px;flex-direction:column;gap:12px" data-launch="com.tcl.tv"><span style="font-size:22px">TCL inputs screen</span><span class="mono" style="font-size:13px;color:#8a8270">RENAME · SETTINGS</span></div></div>'}}
+ if(v=="apps"){t="All apps";s="Every app on the TV";var list=allApps().filter(function(a){return!HIDE.test(a.pkg)});
    b='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">'+list.map(function(a){var img=banner(a.pkg),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
     return'<div class="app f tile" style="width:auto;height:auto;flex-direction:column;padding:0;overflow:hidden;background:#24221b" data-launch="'+esc(a.pkg)+'">'+
      (img?(ic?'<div style="height:150px;display:flex;align-items:center;justify-content:center;width:100%"><img src="'+img+'" style="width:84px;height:84px"></div><p style="margin:0 0 14px;font-size:17px">'+esc(a.label)+'</p>':'<img src="'+img+'" style="width:100%;aspect-ratio:16/9;display:block">')
@@ -421,7 +441,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="2.0 · 16 Nov";
+var VERSION="2.1 · 16 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -443,6 +463,7 @@ function chip(label,on,act){return'<div class="app f" data-set="'+act+'" style="
 function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;font-size:20px;color:#b9ae96">'+x+'</p>'};
  if(setSec=="cards"){h=note("Pick up to four cards for each time of day, in the order you press them.");
   ["morning","day","evening"].forEach(function(m){var sel=PREFS.cards[m]||[];h+='<p class="lab" style="color:#8a8270;margin:22px 0 10px">'+m.toUpperCase()+'</p><div style="display:flex;gap:12px;flex-wrap:wrap">'+Object.keys(CARDS).map(function(k){var n=sel.indexOf(k);return chip((n>=0?(n+1)+" · ":"")+CARDS[k],n>=0,"card|"+m+"|"+k)}).join("")+'</div>'})}
+ if(setSec=="tvrow"){var sel=PREFS.tvRow||TVDEF.slice();h=note("Pick up to six apps for the bottom row, in the order you press them. The last two apps you used always show first.")+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+allApps().filter(function(a){return!HIDE.test(a.pkg)}).map(function(a){var n=sel.indexOf(a.pkg);return chip((n>=0?(n+1)+" · ":"")+esc(a.label),n>=0,"tv|"+a.pkg)}).join("")+'</div><div style="margin-top:28px">'+chip("Back to the default row",false,"tvreset")+'</div>'}
  if(setSec=="breaks"){h=note("Breaks the surf call can pick from.")+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+BREAKS.map(function(b){return chip(b.n,PREFS.breaksOff.indexOf(b.n)<0,"brk|"+b.n)}).join("")+'</div>'}
  if(setSec=="sound"){h=note("Club nights with these sounds get the orange dot and lead the Sydney list.")+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+GENRES.map(function(g){return chip(g,PREFS.taste.indexOf(g)>=0,"gen|"+g)}).join("")+'</div>'}
  if(setSec=="light"){h=note("Applied once when each part of the day starts.");
@@ -455,7 +476,7 @@ function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;fo
  if(setSec=="wake"){h=note("The app comes to the front at these times and tries to switch the TV on. A morning time runs the sunrise: OK on the remote wakes you up now, Back gives you 10 more minutes.")+'<div style="margin-bottom:22px">'+chip(PREFS.alarmOn?"Alarm on":"Alarm off",PREFS.alarmOn,"alarmT")+'</div>'+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
   '<div style="margin-top:40px">'+chip("Reset everything to default",false,"reset")+'</div>'}
  return h}
-function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
+function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["tvrow","TV row"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
  $("dBody").innerHTML='<div class="row" style="align-items:flex-start"><div style="width:340px;display:flex;flex-direction:column;gap:10px">'+secs.map(function(x){return'<div class="app f" data-set="sec|'+x[0]+'" style="width:auto;justify-content:flex-start;padding:0 24px;height:64px;font-size:21px;'+(setSec==x[0]?"background:#2b241c;color:#f6efe0;box-shadow:inset 3px 0 0 #e08a4f":"")+'">'+x[1]+'</div>'}).join("")+'</div><div id="setPanel" class="box" style="flex:1;padding:30px 36px">'+setBody()+'</div></div>';
  var el=keep&&$("dBody").querySelector('[data-set="'+keep+'"]');setFocus(el||$("dBody").querySelector('[data-set="sec|'+setSec+'"]'))}
 function setAction(a){var k=a.split("|"),i;
@@ -467,6 +488,8 @@ function setAction(a){var k=a.split("|"),i;
  if(k[0]=="wake"){var w=PREFS.wake;i=w.indexOf(k[1]);if(i>=0)w.splice(i,1);else w.push(k[1]);w.sort(function(x,y){return(+x.replace(":",""))-(+y.replace(":",""))});savePrefs();if(openView=="settings")renderSettings(a);return}
  if(k[0]=="alarmT"){PREFS.alarmOn=!PREFS.alarmOn;savePrefs();renderSettings(a);return}
  if(k[0]=="home"){Native.setHome(k[1]=="1");renderSettings(a);return}
+ if(k[0]=="tv"){var r=(PREFS.tvRow||TVDEF.slice()).slice(),i2=r.indexOf(k[1]);if(i2>=0)r.splice(i2,1);else{if(r.length>=6)r.pop();r.push(k[1])}PREFS.tvRow=r;savePrefs();renderDock();renderSettings(a);return}
+ if(k[0]=="tvreset"){delete PREFS.tvRow;savePrefs();renderDock();renderSettings(a);return}
  if(k[0]=="refresh"){refresh();toast("Refreshing…");setTimeout(function(){if(openView=="settings")renderSettings(a)},4000);return}
  if(k[0]=="update"){checkUpdate();toast("Checking GitHub…");setTimeout(function(){if(openView=="settings")renderSettings(a)},5000);return}
  if(k[0]=="reset"){PREFS=JSON.parse(JSON.stringify(PDEF));try{localStorage.removeItem("bias");localStorage.removeItem("jumpLimit")}catch(e){}savePrefs();location.reload()}}
@@ -521,7 +544,7 @@ function move(dir){var l=focusables();if(!cur||l.indexOf(cur)<0){focusFirst();re
  if(!cands.length)return;var ov=cands.filter(function(c){return c.ov}),pool=ov.length?ov:cands;pool.sort(function(x,y){return x.d-y.d});
  var best=pool[0].e;if(best.getAttribute("data-tab")){var act=document.querySelector('[data-tab="'+evTab+'"]');if(act&&dir=="U")best=act}
  setFocus(best)}
-function activate(el){if(!el)return;var o=el.getAttribute("data-open"),p=el.getAttribute("data-launch"),fbv=el.getAttribute("data-fb");if(fbv){feedback(fbv);return}var lg=el.getAttribute("data-log");if(lg){logSession(lg);return}var bk=el.getAttribute("data-break");if(bk){openDetail("break:"+bk,true);return}var st=el.getAttribute("data-set");if(st){setAction(st);return}var tb=el.getAttribute("data-tab");if(tb){evTab=tb;evAll=false;renderEvents();return}var mo=el.getAttribute("data-more");if(mo!=null){evAll=mo=="1";renderEvents();return}
+function activate(el){if(!el)return;var o=el.getAttribute("data-open"),p=el.getAttribute("data-launch"),fbv=el.getAttribute("data-fb");if(fbv){feedback(fbv);return}var inp=el.getAttribute("data-input");if(inp){if(HAS&&Native.openInput)Native.openInput(inp);return}var lg=el.getAttribute("data-log");if(lg){logSession(lg);return}var bk=el.getAttribute("data-break");if(bk){openDetail("break:"+bk,true);return}var st=el.getAttribute("data-set");if(st){setAction(st);return}var tb=el.getAttribute("data-tab");if(tb){evTab=tb;evAll=false;renderEvents();return}var mo=el.getAttribute("data-more");if(mo!=null){evAll=mo=="1";renderEvents();return}
  if(o){openDetail(o);return}
  if(p){if(p=="com.spotify.tv.android"&&el.id=="playPill"&&CFG.playlistUri&&HAS&&!(NP&&NP.title)){if(Native.openUri(CFG.playlistUri,p))return}if(HAS)Native.launch(p)}}
 document.addEventListener("keydown",function(e){var k=e.keyCode;
