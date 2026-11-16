@@ -416,7 +416,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="1.8 · 13 Nov";
+var VERSION="1.9 · 16 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -468,7 +468,7 @@ function setAction(a){var k=a.split("|"),i;
 /* ---------- TV layer: what's playing and jump back in ---------- */
 var NP=null,RECENT=[];
 function readTV(){if(!HAS||!Native.nowPlaying)return;try{var n=Native.nowPlaying();stat("np",n!=="denied",n==="denied"?"permission not granted":"ok");NP=n&&n!=="denied"?JSON.parse(n):null}catch(e){NP=null}
- try{RECENT=(Native.recentApps()||"").split("\n").filter(Boolean).map(function(l){var k=l.split("|");return[k[1]||k[0],k[0]]})}catch(e){RECENT=[]}}
+ try{RECENT=(Native.recentApps()||"").split("\n").filter(Boolean).map(function(l){var k=l.split("|");return[k[1]||k[0],k[0]]}).filter(function(a){return!/launcher|projectivy|projengmenu|settings/i.test(a[0]+" "+a[1])})}catch(e){RECENT=[]}}
 function renderPlay(){var pill=$("playPill");if(!pill)return;
  if(NP&&NP.title){pill.setAttribute("data-launch",NP.pkg);pill.querySelector(".mono").textContent=(NP.playing?"NOW PLAYING · ":"PAUSED · ")+String(NP.app||"").toUpperCase();$("playName").textContent=NP.title+(NP.artist?" · "+NP.artist:"")}
  else{pill.setAttribute("data-launch","com.spotify.tv.android");pill.querySelector(".mono").textContent="PLAY ON THE TV";$("playName").textContent="Morning playlist";if(CFG.playlistUri)pill.setAttribute("data-uri",CFG.playlistUri)}}
@@ -521,7 +521,7 @@ window.onResumeApp=function(){refresh();if(!openView)renderDock()};
 setInterval(function(){if(!openView&&document.body.className!="dream"){var c=cur&&cur.parentNode&&cur.parentNode.id=="dock"?Array.prototype.indexOf.call($("dock").children,cur):-1;renderDock();if(c>=0)setFocus($("dock").children[Math.min(c,$("dock").children.length-1)])}},60000);
 
 /* ---------- load ---------- */
-function fit(){var k=Math.min(window.innerWidth/1920,window.innerHeight/1080);$("wrap").style.transform="scale("+k+")"}
+function fit(){var vw=Math.min(window.innerWidth,screen.width||window.innerWidth),vh=Math.min(window.innerHeight,screen.height||window.innerHeight),k=Math.min(vw/1920,vh/1080);$("wrap").style.transformOrigin="0 0";$("wrap").style.transform="scale("+k+")"}
 function render(){applyProfile(false);clock();renderCards();renderDock();renderWeekLine();if(!openView)focusFirst()}
 function refresh(){
  var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa&daily=sunrise,sunset,temperature_2m_max,uv_index_max&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
