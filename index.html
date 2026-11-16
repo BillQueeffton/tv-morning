@@ -312,9 +312,15 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
    b='<div class="row"><div class="box" style="flex:1.6"><table class="tbl" style="font-size:20px"><tr><th>TIME</th><th>GROUND KT</th><th>GUST</th><th>CLOUD BASE</th><th>RAIN</th><th>3K FT</th><th>9K FT</th><th>14K FT</th></tr>'+rows+'</table></div><div style="flex:1"><p class="lab" style="color:#8a8270;margin-bottom:12px">THIS WEEK</p><div class="days" style="grid-template-columns:1fr;gap:8px">'+weekJump()+'</div></div></div>'+fbRow("jump")}
  if(v=="tide"){t="Tides";s="Next 48 hours at Wollongong (model estimate, check BOM for exact times)";
    var tt=tides(h,h+48);b='<div class="box">'+tideSVG(h,1700,300,"#9fc3b2").replace('width="100%"','width="1700"')+'<div style="display:flex;gap:40px;margin-top:20px;font-size:24px">'+tt.map(function(x){return'<span><span class="mono" style="color:#8a8270">'+x.t.toUpperCase()+'</span> '+DAYS[new Date(H.time[x.i]).getDay()]+" ~"+hh(x.i)+'</span>'}).join("")+'</div><p style="margin:20px 0 0;font-size:22px;color:#b9ae96">Water '+Math.round(MH.sea_surface_temperature[h])+'° · swell '+swH(h).toFixed(1)+' m '+card(MH.swell_wave_direction[h])+' at '+Math.round(MH.swell_wave_period[h])+' s</p></div>'}
- if(v=="weather"){t="Weather today";s="Hour by hour, and the rain radar";
-   var cells="";for(var i=Math.max(6,nowH());i<=22;i+=2){cells+='<div class="day" style="min-height:0;text-align:center"><p class="mono" style="margin:0;color:#8a8270;font-size:14px">'+hh(i).toUpperCase()+'</p><p class="serif" style="margin:6px 0;font-size:40px">'+Math.round(H.temperature_2m[i])+'°</p><p style="margin:0;font-size:18px">'+arrow(H.wind_direction_10m[i],"#9fc3b2")+" "+Math.round(H.wind_speed_10m[i])+'</p><p style="margin:4px 0 0;font-size:17px;color:#8fb3c8">'+H.precipitation_probability[i]+'%</p></div>'}
-   b='<div class="days" style="grid-template-columns:repeat(9,1fr)">'+cells+'</div><div class="row" style="margin-top:26px"><div id="radar"></div><div class="box" style="flex:1"><p class="lab" style="color:#8a8270">TODAY</p><p class="serif" style="font-size:44px;margin:8px 0">'+Math.round(F.daily.temperature_2m_max[0])+'° high · UV '+Math.round(F.daily.uv_index_max[0])+'</p><p style="font-size:22px;color:#b9ae96;margin:0">Sunrise '+hm(F.daily.sunrise[0])+' · sunset '+hm(F.daily.sunset[0])+'</p><p id="radarT" class="mono" style="font-size:16px;color:#8fb3c8;margin-top:24px">Loading radar…</p></div></div>';setTimeout(radar,50)}
+ if(v=="weather"){t="Weather";var n0=nowH(),D=F.daily;s=wxWord(g(H.weather_code,n0))+" now · "+windStory(n0);
+   var nowBox='<div class="box" style="width:430px"><p class="lab" style="color:#8a8270">NOW</p><p class="serif" style="font-size:76px;margin:4px 0 0;line-height:1">'+Math.round(H.temperature_2m[n0])+'°</p>'+
+    '<p style="font-size:21px;color:#b9ae96;margin:8px 0 0">Feels '+Math.round(g(H.apparent_temperature,n0,H.temperature_2m[n0]))+'° · humidity '+Math.round(g(H.relative_humidity_2m,n0,0))+'%</p>'+
+    '<p style="font-size:26px;margin:18px 0 0">'+arrow(H.wind_direction_10m[n0],"#9fc3b2")+' '+card(H.wind_direction_10m[n0])+' '+Math.round(H.wind_speed_10m[n0])+' kt <span style="color:#b9ae96;font-size:21px">gusting '+Math.round(H.wind_gusts_10m[n0])+'</span></p>'+
+    '<p style="font-size:21px;color:#8fb3c8;margin:10px 0 0">Rain '+H.precipitation_probability[n0]+'% · '+(+g(H.precipitation,n0,0)).toFixed(1)+' mm this hour</p>'+
+    '<p style="font-size:19px;color:#b9ae96;margin:10px 0 0">UV '+Math.round(H.uv_index[n0]||0)+' now, '+Math.round(D.uv_index_max[0])+' max · sunrise '+hm(D.sunrise[0])+' · sunset '+hm(D.sunset[0])+'</p></div>';
+   b='<div class="row" style="gap:22px">'+nowBox+'<div class="box" style="flex:1;padding:22px 26px"><p class="lab" style="color:#8a8270;margin-bottom:6px;display:flex;justify-content:space-between"><span>WIND &amp; RAIN · NEXT 24 HOURS · KNOTS</span><span style="color:#8fb3c8">LINE = WIND · SHADED = GUSTS · BARS = RAIN CHANCE</span></p>'+windChart(n0,24)+'</div></div>'+
+     '<div class="days" style="grid-template-columns:repeat(7,1fr);margin-top:22px">'+weekWx()+'</div>'}
+ if(v=="radar"){t="Rain radar";s="Live, last hour";b='<div class="row"><div id="radar" style="width:1000px;height:640px"></div><div class="box" style="flex:1"><p id="radarT" class="mono" style="font-size:16px;color:#8fb3c8">Loading radar…</p></div></div>';setTimeout(radar,50)}
  if(v=="week"){t="This week";s=CAL.length?"From your Google Calendar":"Calendar not connected yet";b='<div class="days">'+weekCal()+'</div>'}
  if(v=="tomorrow"){t="Tomorrow";var j1=jumpCall(1),r1=rankBreaks(1);s="Jump "+j1.call+" · best surf "+r1[0].b.n;b='<div class="row"><div class="box" style="flex:1"><p class="lab" style="color:#f0b48f">JUMP</p><p class="serif" style="font-size:56px;margin:8px 0">'+j1.call+'</p><p style="font-size:22px;color:#b9ae96">'+(j1.l>0?"Window "+hh(j1.s)+"–"+hh(j1.s+j1.l):"No clean window")+'</p></div><div class="box" style="flex:1.4"><p class="lab" style="color:#e7c98f">SURF</p>'+r1.slice(0,4).map(function(x){return'<p style="font-size:24px;margin:10px 0"><span class="serif">'+x.b.n+'</span> <span class="mono" style="color:#b9ae96">'+hh(x.s)+"–"+hh(x.e+1)+'</span></p>'}).join("")+'</div></div>'}
  if(v=="events"){t="On this week";s="Next 7 days";loadEvents();$("dTitle").textContent=t;$("dSub").textContent=s;$("detail").className="open";renderEvents();return}
@@ -331,7 +337,7 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
     return'<div class="app f tile" style="width:auto;height:auto;flex-direction:column;padding:0;overflow:hidden;background:#24221b" data-launch="'+esc(a.pkg)+'">'+
      (img?(ic?'<div style="height:150px;display:flex;align-items:center;justify-content:center;width:100%"><img src="'+img+'" style="width:84px;height:84px"></div><p style="margin:0 0 14px;font-size:17px">'+esc(a.label)+'</p>':'<img src="'+img+'" style="width:100%;aspect-ratio:16/9;display:block">')
      :'<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:21px;padding:0 10px;text-align:center">'+esc(a.label)+'</div>')+'</div>'}).join("")+'</div>'}
- var NAVV=[["surf","Surf"],["jump","Jump"],["tide","Tide"],["weather","Weather"],["week","Week"],["tomorrow","Tomorrow"],["events","Events"]];
+ var NAVV=[["surf","Surf"],["jump","Jump"],["tide","Tide"],["weather","Weather"],["radar","Rain radar"],["week","Week"],["tomorrow","Tomorrow"],["events","Events"]];
  if(NAVV.some(function(x){return x[0]==v})&&v!="events"){var chips=NAVV.filter(function(x){return x[0]!=v}).map(function(x){return'<div class="app f" style="width:auto;padding:0 20px;height:54px;font-size:17px" data-open="'+x[0]+'">'+x[1]+'</div>'}).join(""),FB='<p id="fbDone" class="mono" style="color:#9fd4a8;margin:0 0 0 12px"></p></div>';
   if(b.indexOf(FB)>=0)b=b.replace(FB,'<p id="fbDone" class="mono" style="color:#9fd4a8;margin:0 0 0 12px"></p><div style="margin-left:auto;display:flex;gap:10px">'+chips+'</div></div>');
   else b+='<div style="display:flex;gap:12px;margin-top:26px;align-items:center"><p class="lab" style="color:#8a8270;margin-right:8px">ALSO</p>'+chips+'</div>'}
@@ -441,7 +447,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="2.1 · 16 Nov";
+var VERSION="2.2 · 16 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -495,6 +501,32 @@ function setAction(a){var k=a.split("|"),i;
  if(k[0]=="reset"){PREFS=JSON.parse(JSON.stringify(PDEF));try{localStorage.removeItem("bias");localStorage.removeItem("jumpLimit")}catch(e){}savePrefs();location.reload()}}
 
 
+
+/* ---------- weather detail helpers ---------- */
+function g(a,i,d){return a&&a[i]!=null?a[i]:(d==null?0:d)}
+var WXW={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
+function wxWord(c){return c==null?"":(WXW[c]||"Mixed")}
+function angDiff(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d}
+function windStory(n){var H=F.hourly,d0=H.wind_direction_10m[n],s0=H.wind_speed_10m[n];
+ for(var i=n+1;i<n+18&&i<H.time.length;i++){if(angDiff(H.wind_direction_10m[i],d0)>60&&H.wind_speed_10m[i]>8){var s1=Math.round(H.wind_speed_10m[i]);return"wind turns "+card(H.wind_direction_10m[i])+" "+s1+" kt around "+hh(i%24)+(H.wind_direction_10m[i]>=150&&H.wind_direction_10m[i]<=230&&s1-s0>8?" (southerly change)":"")}}
+ var mx=0,mi=n;for(var k=n;k<n+12&&k<H.time.length;k++)if(H.wind_gusts_10m[k]>mx){mx=H.wind_gusts_10m[k];mi=k}
+ return card(d0)+" "+Math.round(s0)+" kt, strongest gusts "+Math.round(mx)+" around "+hh(mi%24)}
+function windChart(n,len){var H=F.hourly,W=1080,Ht=300,top=20,base=210,end=Math.min(n+len,H.time.length-1),cnt=end-n,mx=10;
+ for(var i=n;i<=end;i++)mx=Math.max(mx,H.wind_gusts_10m[i]);mx=Math.ceil(mx/5)*5;
+ var x=function(i){return 60+(i-n)*(W-60)/cnt},y=function(v){return base-(v/mx)*(base-top)};
+ var gp="M"+x(n)+","+base,sp="",rain="",lab="",arr="";
+ for(var i=n;i<=end;i++){gp+=" L"+x(i)+","+y(H.wind_gusts_10m[i]);sp+=(i==n?"M":" L")+x(i)+","+y(H.wind_speed_10m[i]);
+  var pr=H.precipitation_probability[i]||0;if(pr>5)rain+='<rect x="'+(x(i)-9)+'" y="'+(Ht-14-pr*0.5)+'" width="18" height="'+(pr*0.5)+'" rx="3" fill="#8fb3c8" opacity="'+(0.35+pr/200)+'"/>';
+  if((i-n)%3==0){lab+='<text x="'+x(i)+'" y="'+(base+24)+'" fill="#8a8270" font-size="15" text-anchor="middle" font-family="JetBrains Mono,monospace">'+hh(i%24).toUpperCase()+'</text>';
+   arr+='<g transform="translate('+x(i)+','+(y(H.wind_speed_10m[i])-22)+') rotate('+(H.wind_direction_10m[i])+')"><path d="M0,-9 L5,5 L0,2 L-5,5 Z" fill="#f6efe0"/></g><text x="'+x(i)+'" y="'+(y(H.wind_speed_10m[i])-38)+'" fill="#f6efe0" font-size="16" text-anchor="middle">'+Math.round(H.wind_speed_10m[i])+'</text>'}}
+ gp+=" L"+x(end)+","+base+" Z";
+ var grid="";for(var v=0;v<=mx;v+=10)grid+='<line x1="40" x2="'+(W-20)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#2b2820"/><text x="30" y="'+(y(v)+5)+'" fill="#6f6858" font-size="13" text-anchor="end">'+v+'</text>';
+ return'<svg viewBox="0 0 '+W+' '+Ht+'" width="100%" height="'+Ht+'">'+grid+'<path d="'+gp+'" fill="#9fc3b2" opacity=".18"/><path d="'+sp+'" fill="none" stroke="#9fc3b2" stroke-width="3"/>'+arr+lab+rain+'</svg>'}
+function weekWx(){var D=F.daily,h="";for(var d=0;d<7&&d<D.time.length;d++){var dt=new Date(D.time[d]+"T12:00"),nm=d==0?"Today":d==1?"Tomorrow":dt.toLocaleDateString("en-AU",{weekday:"short"});
+ h+='<div class="day" style="min-height:0"><p class="mono" style="margin:0;color:#8a8270;font-size:14px">'+nm.toUpperCase()+'</p><p style="margin:6px 0 0;font-size:17px;color:#b9ae96">'+wxWord(g(D.weather_code,d,null))+'</p>'+
+  '<p class="serif" style="margin:6px 0;font-size:34px">'+Math.round(D.temperature_2m_max[d])+'°<span style="font-size:22px;color:#8a8270"> '+(D.temperature_2m_min?Math.round(D.temperature_2m_min[d])+'°':'')+'</span></p>'+
+  (D.wind_speed_10m_max?'<p style="margin:0;font-size:18px">'+arrow(g(D.wind_direction_10m_dominant,d),"#9fc3b2")+' '+card(g(D.wind_direction_10m_dominant,d))+' '+Math.round(D.wind_speed_10m_max[d])+'<span style="color:#b9ae96"> g'+Math.round(g(D.wind_gusts_10m_max,d))+'</span></p>':'')+
+  (D.precipitation_probability_max?'<p style="margin:4px 0 0;font-size:17px;color:#8fb3c8">Rain '+g(D.precipitation_probability_max,d)+'% · '+(+g(D.precipitation_sum,d)).toFixed(1)+' mm</p>':'')+'</div>'}return h}
 /* ---------- launcher: every installed app ---------- */
 var APPS=null,BAN={};
 function allApps(){if(APPS)return APPS;try{APPS=HAS&&Native.allApps?JSON.parse(Native.allApps()):[]}catch(e){APPS=[]}
@@ -559,7 +591,7 @@ setInterval(function(){if(!openView&&document.body.className!="dream"){var c=cur
 function fit(){var vw=Math.min(window.innerWidth,screen.width||window.innerWidth),vh=Math.min(window.innerHeight,screen.height||window.innerHeight),k=Math.min(vw/1920,vh/1080);$("wrap").style.transformOrigin="0 0";$("wrap").style.transform="scale("+k+")"}
 function render(){applyProfile(false);clock();renderCards();renderDock();renderWeekLine();if(!openView)focusFirst()}
 function refresh(){
- var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa&daily=sunrise,sunset,temperature_2m_max,uv_index_max&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
+ var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,weather_code&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
  var m="https://marine-api.open-meteo.com/v1/marine?latitude="+CFG.mlat+"&longitude="+CFG.mlon+"&hourly=wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,sea_level_height_msl&daily=swell_wave_height_max,swell_wave_direction_dominant,swell_wave_period_max&timezone=Australia%2FSydney&forecast_days=7";
  Promise.all([getJSON(f),getJSON(m)]).then(function(x){F=x[0];M=x[1];W=x[1];OFFLINE=0;saveCache();stat("wx",true,"Open-Meteo");stat("marine",true,"Open-Meteo marine");try{loadBuoy()}catch(e){}try{loadCal()}catch(e){}if((PREFS.cards[mode()]||[]).indexOf("events")>=0){try{loadEvents()}catch(e){}}if(!openView)render()}).catch(function(){stat("wx",false,"couldn't reach Open-Meteo");if(!F&&useCache()){stat("wx",false,"offline, using saved forecast");if(!openView)render();setTimeout(function(){toast("No internet · forecast saved at "+new Date(OFFLINE).toTimeString().slice(0,5))},800);return}if(F&&OFFLINE)toast("Still offline · forecast from "+new Date(OFFLINE).toTimeString().slice(0,5));if(F)return;$("cards").innerHTML='<p class="err" style="font-size:28px">Forecast didn\'t load. Check the Wi-Fi.</p>'})}
 function loadConfig(){if(!HAS)return;try{var c=JSON.parse(Native.readText("/sdcard/TV-Morning/config.json")||"{}");for(var k in c)CFG[k]=c[k]}catch(e){}}
