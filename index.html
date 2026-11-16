@@ -143,7 +143,7 @@ function loadPrefs(){try{var p=JSON.parse(localStorage.getItem("prefs")||"{}");f
 function savePrefs(){try{localStorage.setItem("prefs",JSON.stringify(PREFS))}catch(e){}applyPrefs();try{reportState()}catch(e){}}
 function applyPrefs(){TASTE=PREFS.taste.map(function(x){return x.toLowerCase()});
  CFG.profiles.forEach(function(p){var o=PREFS.prof[p.id];if(o){if(o.volume!=null)p.volume=o.volume;if(o.brightness!=null)p.brightness=o.brightness}});
- if(PREFS.alarmOn==null)PREFS.alarmOn=true;CFG.wakeTimes=PREFS.alarmOn?PREFS.wake.join(","):"";if(HAS&&Native.schedule)Native.schedule(CFG.wakeTimes)}
+ if(PREFS.alarmOn==null)PREFS.alarmOn=true;var aw=autoWakeLive(),wl=PREFS.wake.slice();if(aw&&wl.indexOf(aw.time)<0)wl.unshift(aw.time);CFG.wakeTimes=PREFS.alarmOn?wl.join(","):"";if(HAS&&Native.schedule)Native.schedule(CFG.wakeTimes)}
 function activeBreaks(){return BREAKS.filter(function(b){return PREFS.breaksOff.indexOf(b.n)<0})}
 /* ---------- helpers ---------- */
 function $(i){return document.getElementById(i)}
@@ -271,15 +271,16 @@ var HIDE=/projengmenu|com\.tcl\.suspension|^com\.tcl\.tv$|launcher|au\.stewart\.
 var ICON={inputs:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M8 14h8"/></svg>',
  quick:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
  apps:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>',
+ sleep:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
  custom:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>'};
 var TVDEF=["com.netflix.ninja","au.com.stan.and","com.google.android.youtube.tv","au.net.abc.iview","com.spotify.tv.android","com.disney.disneyplus","com.amazon.amazonvideo.livingroom","com.sbs.ondemand.tv"];
 function appLabel(p){var a=allApps().filter(function(x){return x.pkg==p})[0];return a?a.label:p}
 function bannerTile(p,label,extra){var img=banner(p),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
  return'<div class="app f bt" data-launch="'+esc(p)+'" title="'+esc(label)+'">'+(img&&!ic?'<img src="'+img+'">':(img?'<img src="'+img+'" style="width:52px;height:52px;object-fit:contain;margin-right:10px">':'')+'<span>'+esc(label)+'</span>')+(extra||"")+'</div>'}
-function renderDock(){readTV();renderPlay();var h="",used=[],n=0,MAXB=6,have=allApps().map(function(a){return a.pkg});
+function renderDock(){readTV();renderPlay();var h="",used=[],n=0,MAXB=5,have=allApps().map(function(a){return a.pkg});
  RECENT.slice(0,2).forEach(function(a){if(n<MAXB&&!HIDE.test(a[1])){used.push(a[1]);n++;h+=bannerTile(a[1],a[0],'<b class="bk">BACK IN</b>')}});
  (PREFS.tvRow||TVDEF).forEach(function(p){if(n<MAXB&&used.indexOf(p)<0&&(!HAS||have.indexOf(p)>=0)){used.push(p);n++;h+=bannerTile(p,appLabel(p))}});
- h+='<div class="app f ut" data-open="inputs">'+ICON.inputs+'<span>Inputs</span></div><div class="app f ut" data-launch="com.tcl.suspension">'+ICON.quick+'<span>Quick panel</span></div><div class="app f ut" data-open="apps">'+ICON.apps+'<span>All apps</span></div><div class="app f ut" data-open="settings">'+ICON.custom+'<span>Customise</span></div>';
+ h+='<div class="app f ut" data-open="inputs">'+ICON.inputs+'<span>Inputs</span></div><div class="app f ut" data-launch="com.tcl.suspension">'+ICON.quick+'<span>Quick panel</span></div><div class="app f ut" data-open="sleep">'+ICON.sleep+'<span>Sleep</span></div><div class="app f ut" data-open="apps">'+ICON.apps+'<span>All apps</span></div><div class="app f ut" data-open="settings">'+ICON.custom+'<span>Customise</span></div>';
  $("dock").innerHTML=h;}
 function renderWeekLine(){var d=new Date(),h="";if(!CAL.length){$("weekLine").innerHTML='<span style="color:#b9ae96">Connect your calendar to see the week</span>';return}
  CAL.filter(function(e){return e.start>=new Date(d.getFullYear(),d.getMonth(),d.getDate())}).slice(0,3).forEach(function(e,i){var today=e.start.toDateString()==d.toDateString();h+='<span><b style="font-weight:500;'+(today?"color:#e08a4f":"")+'">'+(today?"Today":DAYS[e.start.getDay()])+'</b> '+(e.allDay?"":e.start.getHours()+":"+pad(e.start.getMinutes())+" ")+esc(e.title)+'</span>'});
@@ -295,7 +296,7 @@ function feedback(v){var k=v.split("|"),kind=k[0],ans=k[1],day=new Date().toDate
  if(HAS)Native.log(JSON.stringify({day:day,kind:kind,answer:ans,top:r[0].b.n,window:hh(r[0].s)+"-"+hh(r[0].e+1),jump:j.call,swell:swH(h),swellDir:MH.swell_wave_direction[h],wind:H.wind_speed_10m[h],windDir:H.wind_direction_10m[h]}));
  var d=$("fbDone");if(d)d.textContent="Saved · the calls will adjust"}
 var openView=null,viewStack=[];
-function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(push===undefined)viewStack=[];openView=v;var t="",s="",b="";var H=F.hourly,MH=M.hourly,h=Math.max(nowH(),5);
+function openDetail(v,push){if(v=="jump"&&push===undefined&&!openView)JDAY=new Date().getHours()>=17?1:0;if(push&&openView)viewStack.push(openView);else if(push===undefined)viewStack=[];openView=v;var t="",s="",b="";var H=F.hourly,MH=M.hourly,h=Math.max(nowH(),5);
  if(v=="surf"){t="Where to paddle out";s="Every Illawarra break, best window today, plus the week";
    var r=rankBreaks(0);b='<div class="row"><div class="box" style="flex:1.3"><table class="tbl"><tr><th>BREAK</th><th>BEST WINDOW</th><th>RATING</th><th>WHY</th></tr>'+r.map(function(x){var st=Math.round(x.best*5);return'<tr class="f brow" data-break="'+esc(x.b.n)+'"><td class="serif" style="font-size:26px">'+x.b.n+'</td><td class="mono">'+(x.best<0.25?"—":hh(x.s)+"–"+hh(x.e+1))+'</td><td>'+"●".repeat(st)+'<span style="color:#3b3a2e">'+"●".repeat(5-st)+'</span></td><td style="font-size:18px;color:#b9ae96">'+x.b.why+'</td></tr>'}).join("")+'</table></div>';
    b+='<div style="flex:1"><p class="lab" style="color:#8a8270;margin-bottom:12px">SWELL THIS WEEK</p><div class="days" style="grid-template-columns:repeat(1,1fr);gap:8px">'+weekSwell()+'</div></div></div>'+buoyBox()+fbRow("surf")}
@@ -307,9 +308,12 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
      '<p class="mono" style="margin:0;font-size:14px;color:'+(now?"#e08a4f":"#8a8270")+'">'+hh(i).toUpperCase()+'</p><p style="margin:0;font-size:17px">'+swH(i).toFixed(1)+'m</p><p style="margin:0;font-size:16px;color:#9fc3b2">'+arrow(H.wind_direction_10m[i],inR(H.wind_direction_10m[i],B.off)?"#9fd4a8":"#e58b7a")+Math.round(H.wind_speed_10m[i])+'</p></div>'}
    b='<div class="box"><p class="lab" style="color:#8a8270;margin-bottom:14px">HOW GOOD, HOUR BY HOUR · TALLER IS BETTER · GREEN ARROW = OFFSHORE</p><div style="display:flex;gap:6px">'+cells+'</div></div>'+
      '<div class="row" style="margin-top:22px"><div class="box" style="flex:1"><p class="lab" style="color:#8a8270">LIKES</p><p style="font-size:22px;margin:10px 0 0">Swell from '+card(B.sw[0])+' to '+card(B.sw[1])+' · '+B.mn+'–'+B.mx+' m · '+(B.tide=="any"?"any tide":B.tide.replace("lowmid","low to mid").replace("midhigh","mid to high")+" tide")+'</p></div><div class="box" style="flex:1.2">'+tideSVG(fl,600,90,"#9fc3b2")+'</div></div>'+logRow(bn)}
- if(v=="jump"){t="Jump call · Wollongong";s="Ground and upper winds through the day, and the week ahead";
-   var rows="";for(var i=7;i<=18;i++){rows+='<tr><td class="mono">'+hh(i)+'</td><td>'+arrow(H.wind_direction_10m[i],"#f0b48f")+" "+card(H.wind_direction_10m[i])+" "+Math.round(H.wind_speed_10m[i])+'</td><td>'+Math.round(H.wind_gusts_10m[i])+'</td><td>'+(cloudBase(i)>20000?"clear":cloudBase(i)+" ft")+'</td><td>'+H.precipitation_probability[i]+'%</td><td>'+card(H.wind_direction_900hPa[i])+" "+Math.round(H.wind_speed_900hPa[i])+'</td><td>'+card(H.wind_direction_700hPa[i])+" "+Math.round(H.wind_speed_700hPa[i])+'</td><td>'+card(H.wind_direction_600hPa[i])+" "+Math.round(H.wind_speed_600hPa[i])+'</td></tr>'}
-   b='<div class="row"><div class="box" style="flex:1.6"><table class="tbl" style="font-size:20px"><tr><th>TIME</th><th>GROUND KT</th><th>GUST</th><th>CLOUD BASE</th><th>RAIN</th><th>3K FT</th><th>9K FT</th><th>14K FT</th></tr>'+rows+'</table></div><div style="flex:1"><p class="lab" style="color:#8a8270;margin-bottom:12px">THIS WEEK</p><div class="days" style="grid-template-columns:1fr;gap:8px">'+weekJump()+'</div></div></div>'+fbRow("jump")}
+ if(v=="jump"){var dd=JDAY,o=24*dd,jc=jumpCall(dd);t="Jump call · Wollongong";s=(dd?"Tomorrow":"Today")+" · "+jc.call+(jc.l>0?" "+hh(jc.s)+"–"+hh(jc.s+jc.l):"")+" · last load ~"+lastLoad(dd);
+   var bh=bestJumpHour(dd),ck=jumpChecks(bh);
+   b='<div class="row" style="gap:22px;align-items:stretch"><div class="box" style="flex:1;padding:20px 24px"><p class="lab" style="color:#8a8270;margin-bottom:4px;display:flex;justify-content:space-between"><span>CLOUD &amp; WIND BY HEIGHT · '+(dd?"TOMORROW":"TODAY")+'</span><span style="color:#b9ae96">SHADING = CLOUD · ORANGE = CLOUD BASE · BLUE = FREEZING LEVEL</span></p>'+meteogram(dd)+'</div>'+
+     '<div class="box" style="width:500px;padding:22px 26px"><p class="lab" style="color:#8a8270">CHECKS AT '+hh(bh%24).toUpperCase()+(bh==jc.s?" · START OF WINDOW":" · BEST HOUR")+'</p>'+ck.map(function(c){var col=c.ok===true?"#9fd4a8":c.ok===false?"#e58b7a":"#e7c98f",ic=c.ok===true?"✓":c.ok===false?"✕":"~";
+      return'<div style="display:flex;gap:14px;align-items:baseline;margin-top:11px"><span style="color:'+col+';font-size:22px;width:20px">'+ic+'</span><span style="font-size:19px;width:150px;color:#b9ae96">'+c.k+'</span><span style="font-size:19px">'+c.v+'</span></div>'}).join("")+'</div></div>'+
+     '<div style="display:flex;gap:12px;margin-top:18px;align-items:center"><div class="app f'+(dd==0?' on':'')+'" style="width:auto;padding:0 22px;height:54px;font-size:17px'+(dd==0?';background:#f6efe0;color:#1d1c16':'')+'" data-jday="0">Today</div><div class="app f" style="width:auto;padding:0 22px;height:54px;font-size:17px'+(dd==1?';background:#f6efe0;color:#1d1c16':'')+'" data-jday="1">Tomorrow</div><span style="margin-left:18px;font-size:18px;color:#b9ae96">Week: '+weekJumpShort()+'</span></div>'+fbRow("jump")}
  if(v=="tide"){t="Tides";s="Next 48 hours at Wollongong (model estimate, check BOM for exact times)";
    var tt=tides(h,h+48);b='<div class="box">'+tideSVG(h,1700,300,"#9fc3b2").replace('width="100%"','width="1700"')+'<div style="display:flex;gap:40px;margin-top:20px;font-size:24px">'+tt.map(function(x){return'<span><span class="mono" style="color:#8a8270">'+x.t.toUpperCase()+'</span> '+DAYS[new Date(H.time[x.i]).getDay()]+" ~"+hh(x.i)+'</span>'}).join("")+'</div><p style="margin:20px 0 0;font-size:22px;color:#b9ae96">Water '+Math.round(MH.sea_surface_temperature[h])+'° · swell '+swH(h).toFixed(1)+' m '+card(MH.swell_wave_direction[h])+' at '+Math.round(MH.swell_wave_period[h])+' s</p></div>'}
  if(v=="weather"){t="Weather";var n0=nowH(),D=F.daily;s=wxWord(g(H.weather_code,n0))+" now · "+windStory(n0);
@@ -332,6 +336,9 @@ function openDetail(v,push){if(push&&openView)viewStack.push(openView);else if(p
    else{ins.sort(function(a,b){return a.label.localeCompare(b.label,undefined,{numeric:true})});
    b='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px">'+ins.map(function(i){return'<div class="app f" style="width:auto;height:180px;flex-direction:column;gap:12px;'+(i.connected?'':'opacity:.55')+'" data-input="'+esc(i.id)+'">'+ICON.inputs.replace(/34/g,"56")+'<span style="font-size:26px">'+esc(i.label||"Input")+'</span><span class="mono" style="font-size:13px;color:'+(i.connected?'#9fd4a8':'#8a8270')+'">'+(i.connected?'CONNECTED':'NOTHING PLUGGED IN')+'</span></div>'}).join("")+
     '<div class="app f" style="width:auto;height:180px;flex-direction:column;gap:12px" data-launch="com.tcl.tv"><span style="font-size:22px">TCL inputs screen</span><span class="mono" style="font-size:13px;color:#8a8270">RENAME · SETTINGS</span></div></div>'}}
+ if(v=="sleep"){t="Sleep timer";s=SLEEP?"TV turns off in "+sleepLeft()+" min":"Turn the TV off after…";
+   b='<div style="display:flex;gap:16px;flex-wrap:wrap">'+[15,30,45,60,90,120].map(function(m){return'<div class="app f" style="width:180px;height:120px;font-size:30px;flex-direction:column" data-sleep="'+m+'">'+m+'<span style="font-size:15px;color:#b9ae96">MIN</span></div>'}).join("")+'<div class="app f" style="width:180px;height:120px;font-size:24px" data-sleep="0">Off</div></div>'+
+    '<p style="font-size:20px;color:#b9ae96;margin-top:30px">'+(HAS&&Native.sleepIn?"Works over any app. The volume fades for the last minute, then the TV goes to standby.":"For now the timer only fades out Morning itself. Turning the whole TV off from any app comes with the next app update.")+'</p>'}
  if(v=="apps"){t="All apps";s="Every app on the TV";var list=allApps().filter(function(a){return!HIDE.test(a.pkg)});
    b='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">'+list.map(function(a){var img=banner(a.pkg),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
     return'<div class="app f tile" style="width:auto;height:auto;flex-direction:column;padding:0;overflow:hidden;background:#24221b" data-launch="'+esc(a.pkg)+'">'+
@@ -447,7 +454,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="2.2 · 16 Nov";
+var VERSION="2.3 · 16 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -479,8 +486,9 @@ function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;fo
  if(setSec=="phone"){var u=HAS&&Native.remoteUrl?Native.remoteUrl():"";h=note("Control the TV from your iPhone. It must be on the same Wi-Fi as the TV.")+
   (u?'<p class="lab" style="color:#8a8270;margin:26px 0 10px">OPEN THIS IN SAFARI</p><p class="mono" style="font-size:40px;margin:0;color:#f6efe0">'+esc(u.replace("http://",""))+'</p><p style="font-size:20px;color:#b9ae96;margin:26px 0 0">Then tap Share → Add to Home Screen. It opens like an app from then on.<br>The 4 digits at the end are your code. Anyone without it is refused.</p>':'<p style="font-size:22px">The TV isn\'t on Wi-Fi right now.</p>')}
  if(setSec=="system"){h=statusBody()+(HAS&&Native.isHome?'<div style="margin-top:22px;display:flex;gap:14px;align-items:center"><p class="lab" style="color:#8a8270;margin-right:8px">HOME BUTTON OPENS</p>'+chip("Morning",Native.isHome(),"home|1")+chip("Google TV home",!Native.isHome(),"home|0")+'</div>':"")}
- if(setSec=="wake"){h=note("The app comes to the front at these times and tries to switch the TV on. A morning time runs the sunrise: OK on the remote wakes you up now, Back gives you 10 more minutes.")+'<div style="margin-bottom:22px">'+chip(PREFS.alarmOn?"Alarm on":"Alarm off",PREFS.alarmOn,"alarmT")+'</div>'+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
-  '<div style="margin-top:40px">'+chip("Reset everything to default",false,"reset")+'</div>'}
+ if(setSec=="wake"){h=note("The app comes to the front at these times and tries to switch the TV on. A morning time runs the sunrise: OK on the remote wakes you up now, Back gives you 10 more minutes.")+'<div style="margin-bottom:22px;display:flex">'+chip(PREFS.alarmOn?"Alarm on":"Alarm off",PREFS.alarmOn,"alarmT")+'</div>'+
+  (function(){var a=autoWakeLive();return'<div class="box" style="margin-bottom:22px;background:#24221b"><p class="lab" style="color:#8a8270">SHIFT ALARM · CHECKED AT SUNSET</p><p style="font-size:22px;margin:10px 0">'+(a?"Alarm "+a.time+" "+(new Date(a.date).toDateString()==new Date().toDateString()?"today":"tomorrow")+" for "+esc(a.title)+" at "+a.shift:"No shift in your calendar tomorrow, so your normal times apply")+'</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:18px;color:#b9ae96;margin-right:6px">Wake before shift:</span>'+[60,75,90,105,120].map(function(m){return chip(m+" min",(PREFS.lead||90)==m,"lead|"+m)}).join("")+chip("Check now",false,"shiftnow")+'</div></div>'})()+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
+  '<div style="margin-top:40px;display:flex">'+chip("Reset everything to default",false,"reset")+'</div>'}
  return h}
 function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["tvrow","TV row"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
  $("dBody").innerHTML='<div class="row" style="align-items:flex-start"><div style="width:340px;display:flex;flex-direction:column;gap:10px">'+secs.map(function(x){return'<div class="app f" data-set="sec|'+x[0]+'" style="width:auto;justify-content:flex-start;padding:0 24px;height:64px;font-size:21px;'+(setSec==x[0]?"background:#2b241c;color:#f6efe0;box-shadow:inset 3px 0 0 #e08a4f":"")+'">'+x[1]+'</div>'}).join("")+'</div><div id="setPanel" class="box" style="flex:1;padding:30px 36px">'+setBody()+'</div></div>';
@@ -494,6 +502,8 @@ function setAction(a){var k=a.split("|"),i;
  if(k[0]=="wake"){var w=PREFS.wake;i=w.indexOf(k[1]);if(i>=0)w.splice(i,1);else w.push(k[1]);w.sort(function(x,y){return(+x.replace(":",""))-(+y.replace(":",""))});savePrefs();if(openView=="settings")renderSettings(a);return}
  if(k[0]=="alarmT"){PREFS.alarmOn=!PREFS.alarmOn;savePrefs();renderSettings(a);return}
  if(k[0]=="home"){Native.setHome(k[1]=="1");renderSettings(a);return}
+ if(k[0]=="lead"){PREFS.lead=+k[1];shiftCheck(true);renderSettings(a);return}
+ if(k[0]=="shiftnow"){shiftCheck(true);renderSettings(a);return}
  if(k[0]=="tv"){var r=(PREFS.tvRow||TVDEF.slice()).slice(),i2=r.indexOf(k[1]);if(i2>=0)r.splice(i2,1);else{if(r.length>=6)r.pop();r.push(k[1])}PREFS.tvRow=r;savePrefs();renderDock();renderSettings(a);return}
  if(k[0]=="tvreset"){delete PREFS.tvRow;savePrefs();renderDock();renderSettings(a);return}
  if(k[0]=="refresh"){refresh();toast("Refreshing…");setTimeout(function(){if(openView=="settings")renderSettings(a)},4000);return}
@@ -527,6 +537,64 @@ function weekWx(){var D=F.daily,h="";for(var d=0;d<7&&d<D.time.length;d++){var d
   '<p class="serif" style="margin:6px 0;font-size:34px">'+Math.round(D.temperature_2m_max[d])+'°<span style="font-size:22px;color:#8a8270"> '+(D.temperature_2m_min?Math.round(D.temperature_2m_min[d])+'°':'')+'</span></p>'+
   (D.wind_speed_10m_max?'<p style="margin:0;font-size:18px">'+arrow(g(D.wind_direction_10m_dominant,d),"#9fc3b2")+' '+card(g(D.wind_direction_10m_dominant,d))+' '+Math.round(D.wind_speed_10m_max[d])+'<span style="color:#b9ae96"> g'+Math.round(g(D.wind_gusts_10m_max,d))+'</span></p>':'')+
   (D.precipitation_probability_max?'<p style="margin:4px 0 0;font-size:17px;color:#8fb3c8">Rain '+g(D.precipitation_probability_max,d)+'% · '+(+g(D.precipitation_sum,d)).toFixed(1)+' mm</p>':'')+'</div>'}return h}
+
+/* ---------- skydive: checks and meteogram ---------- */
+var JDAY=0,JL=[1000,950,925,900,850,800,700,600,500];
+function ft(m){return Math.round(m*3.281)}
+function lvlH(l,i){var H=F.hourly,g2=H["geopotential_height_"+l+"hPa"];return g2&&g2[i]!=null?ft(g2[i]):{1000:300,950:1800,925:2500,900:3300,850:4800,800:6400,700:9900,600:13800,500:18300}[l]}
+function cloudLayers(i){var H=F.hourly,out=[];JL.forEach(function(l){var c=H["cloud_cover_"+l+"hPa"];if(c&&c[i]!=null)out.push({l:l,h:lvlH(l,i),c:c[i]})});return out}
+function layerSummary(i){var L=cloudLayers(i).filter(function(x){return x.c>=60&&x.h>=2500&&x.h<=15000});if(!L.length)return{ok:true,v:"Clear 3–14k ft"};
+ var lo=L[0].h,hi=L[L.length-1].h,mx=Math.max.apply(null,L.map(function(x){return x.c}));return{ok:mx<80?null:false,v:"Layer "+Math.round(lo/100)/10+"–"+Math.round(hi/100)/10+"k ft ("+Math.round(mx)+"%)"}}
+function bestJumpHour(dd){var jc=jumpCall(dd);if(jc.l>0)return jc.s;var o=24*dd,best=12+o,bs=-1;for(var i=8+o;i<=17+o;i++){var n=jumpChecks(i).filter(function(c){return c.ok===true}).length;if(n>bs){bs=n;best=i}}return best}
+function jumpChecks(i){var H=F.hourly,lim=jumpLimit(),cb=cloudBase(i),vis=g(H.visibility,i,20000),cape=g(H.cape,i,0),fz=ft(g(H.freezing_level_height,i,5000)),up=g(H.wind_speed_600hPa,i,0),ly=layerSummary(i);
+ return[{k:"Ground wind",v:card(H.wind_direction_10m[i])+" "+Math.round(H.wind_speed_10m[i])+" kt (limit "+lim+")",ok:H.wind_speed_10m[i]<lim?true:H.wind_speed_10m[i]<lim+3?null:false},
+  {k:"Gusts",v:Math.round(H.wind_gusts_10m[i])+" kt",ok:H.wind_gusts_10m[i]<lim+6?true:H.wind_gusts_10m[i]<lim+10?null:false},
+  {k:"Cloud base",v:cb>20000?"No low cloud":"~"+cb+" ft",ok:cb>=4500?true:cb>=3500?null:false},
+  {k:"Cloud layers",v:ly.v,ok:ly.ok},
+  {k:"Rain",v:H.precipitation_probability[i]+"%",ok:H.precipitation_probability[i]<25?true:H.precipitation_probability[i]<40?null:false},
+  {k:"Visibility",v:vis>=10000?"10 km+":(vis/1000).toFixed(1)+" km",ok:vis>=8000?true:vis>=5000?null:false},
+  {k:"Storms",v:cape<300?"Stable":cape<1000?"Some instability":"Thunderstorm risk",ok:cape<300&&g(H.weather_code,i,0)<95?true:cape<1000?null:false},
+  {k:"Exit wind 14k",v:card(H.wind_direction_600hPa[i])+" "+Math.round(up)+" kt",ok:up<35?true:up<50?null:false},
+  {k:"Freezing level",v:"~"+Math.round(fz/100)/10+"k ft",ok:fz>14000?true:null},
+  {k:"Daylight",v:"Last load ~"+lastLoad(Math.floor(i/24)),ok:true}]}
+function meteogram(dd){var H=F.hourly,D=F.daily,sr=new Date(D.sunrise[dd]),ss=new Date(D.sunset[dd]),o=24*dd,a=sr.getHours()+o,z=Math.min(ss.getHours()+o,H.time.length-1);
+ var W=1100,Ht=470,L=70,R=20,T=10,B=40,top=15000,cols=z-a+1,cw=(W-L-R)/cols,y=function(f){return T+(1-Math.min(f,top)/top)*(Ht-T-B)},svg="";
+ for(var k=0;k<=15;k+=3){svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(k*1000)+'" y2="'+y(k*1000)+'" stroke="#2b2820"/><text x="'+(L-10)+'" y="'+(y(k*1000)+5)+'" fill="#8a8270" font-size="14" text-anchor="end">'+(k?k+"k":"0")+'</text>'}
+ for(var i=a;i<=z;i++){var x0=L+(i-a)*cw,ls=cloudLayers(i);
+  for(var j=0;j<ls.length;j++){var lo=j==0?0:(ls[j-1].h+ls[j].h)/2,hi=j==ls.length-1?ls[j].h+1500:(ls[j].h+ls[j+1].h)/2;if(lo>top)continue;
+   if(ls[j].c>5)svg+='<rect x="'+x0+'" y="'+y(hi)+'" width="'+(cw+0.5)+'" height="'+Math.max(0,y(lo)-y(hi))+'" fill="#dfe6ea" opacity="'+(ls[j].c/100*0.75).toFixed(2)+'"/>'}
+  if(!ls.length){var lc=g(H.cloud_cover_low,i,0);if(lc>5){var cb0=Math.min(cloudBase(i),top);svg+='<rect x="'+x0+'" y="'+y(cb0+2000)+'" width="'+cw+'" height="'+(y(cb0)-y(cb0+2000))+'" fill="#dfe6ea" opacity="'+(lc/100*0.7).toFixed(2)+'"/>'}}}
+ var cbp="",fzp="";for(i=a;i<=z;i++){var xc=L+(i-a+0.5)*cw,cb=cloudBase(i);if(cb<top)cbp+=(cbp?" L":"M")+xc+","+y(cb);var fz=ft(g(H.freezing_level_height,i,0));if(fz>0&&fz<top)fzp+=(fzp?" L":"M")+xc+","+y(fz)}
+ if(cbp)svg+='<path d="'+cbp+'" fill="none" stroke="#e08a4f" stroke-width="3" stroke-dasharray="8 6"/>';if(fzp)svg+='<path d="'+fzp+'" fill="none" stroke="#8fb3c8" stroke-width="2"/>';
+ [[14000,"EXIT 14K"],[3000,"OPEN 3K"]].forEach(function(m){svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(m[0])+'" y2="'+y(m[0])+'" stroke="#f0b48f" stroke-dasharray="3 5" opacity=".6"/><text x="'+(W-R-4)+'" y="'+(y(m[0])-6)+'" fill="#f0b48f" font-size="13" text-anchor="end" font-family="JetBrains Mono,monospace">'+m[1]+'</text>'});
+ var levels=[["10",33],["925",null],["850",null],["700",null],["600",null]];
+ for(i=a;i<=z;i++){var xc2=L+(i-a+0.5)*cw;if((i-a)%2==0){svg+='<text x="'+xc2+'" y="'+(Ht-14)+'" fill="#8a8270" font-size="14" text-anchor="middle" font-family="JetBrains Mono,monospace">'+hh(i%24).toUpperCase()+'</text>';
+   levels.forEach(function(lv){var sp,dr,hgt;if(lv[0]=="10"){sp=H.wind_speed_10m[i];dr=H.wind_direction_10m[i];hgt=300}else{sp=g(H["wind_speed_"+lv[0]+"hPa"],i,null);dr=g(H["wind_direction_"+lv[0]+"hPa"],i,0);hgt=lvlH(+lv[0],i)}
+    if(sp==null||hgt>top)return;var yy=y(hgt);svg+='<g transform="translate('+xc2+','+yy+') rotate('+dr+')"><path d="M0,-9 L5,5 L0,2 L-5,5 Z" fill="'+(sp>=30?"#e58b7a":"#f6efe0")+'"/></g><text x="'+(xc2+10)+'" y="'+(yy+5)+'" fill="'+(sp>=30?"#e58b7a":"#f6efe0")+'" font-size="13">'+Math.round(sp)+'</text>'})}}
+ return'<svg viewBox="0 0 '+W+' '+Ht+'" width="100%" height="'+Ht+'">'+svg+'</svg>'}
+function weekJumpShort(){var out=[];for(var d=0;d<7&&d*24+18<F.hourly.time.length;d++){var j=jumpCall(d);out.push('<b style="color:'+(j.call=="Go"?"#9fd4a8":j.call=="Marginal"?"#e7c98f":"#8a8270")+';font-weight:500">'+(d==0?"Today":DAYS[new Date(F.daily.time[d]+"T12:00").getDay()])+" "+j.call+'</b>')}return out.join(" · ")}
+
+/* ---------- shift alarm: wake 90 min before tomorrow's first shift, checked at sunset ---------- */
+function shiftWords(){return PREFS.shiftWords||["shift"]}
+function tomorrowsShift(){var d=new Date();d.setDate(d.getDate()+1);var ds=d.toDateString(),re=new RegExp(shiftWords().join("|"),"i");
+ return CAL.filter(function(e){return!e.allDay&&e.start.toDateString()==ds&&re.test(e.title||"")}).sort(function(a,b){return a.start-b.start})[0]||null}
+function shiftCheck(force){var today=new Date().toDateString();if(!force&&PREFS.shiftChecked==today)return;
+ var e=tomorrowsShift(),lead=PREFS.lead||90;
+ if(e){var w=new Date(e.start.getTime()-lead*60000);PREFS.autoWake={date:e.start.toDateString(),time:w.getHours()+":"+pad(w.getMinutes()),shift:e.start.getHours()+":"+pad(e.start.getMinutes()),title:e.title}}
+ else delete PREFS.autoWake;
+ PREFS.shiftChecked=today;savePrefs();
+ if(e)toast("Tomorrow: alarm "+PREFS.autoWake.time+" for your "+PREFS.autoWake.shift+" shift")}
+function autoWakeLive(){var a=PREFS.autoWake;if(!a)return null;var d=new Date(a.date),t=new Date();t.setHours(0,0,0,0);return d>=t?a:null}
+setInterval(function(){try{if(!F)return;var ss=new Date(F.daily.sunset[0]);if(new Date()>=ss)shiftCheck(false)}catch(e){}},600000);
+
+/* ---------- sleep timer ---------- */
+var SLEEP=null;
+function sleepIn(m){if(SLEEP){clearTimeout(SLEEP.t);clearInterval(SLEEP.i)}if(!m){SLEEP=null;if(HAS&&Native.sleepIn)Native.sleepIn(0);toast("Sleep timer off");renderSleepBadge();return}
+ var end=Date.now()+m*60000;if(HAS&&Native.sleepIn){Native.sleepIn(m);SLEEP={end:end,t:0,i:setInterval(renderSleepBadge,30000)}}
+ else SLEEP={end:end,i:setInterval(renderSleepBadge,30000),t:setTimeout(function(){if(HAS){Native.setVolume(0)}$("dimL").style.transition="opacity 20s";$("dimL").style.opacity=1;SLEEP=null;renderSleepBadge()},m*60000)};
+ toast("TV off in "+m+" min");renderSleepBadge()}
+function sleepLeft(){return SLEEP?Math.max(0,Math.round((SLEEP.end-Date.now())/60000)):0}
+function renderSleepBadge(){var el=$("sleepB");if(!SLEEP||sleepLeft()<=0){if(el)el.remove();return}if(!el){el=document.createElement("div");el.id="sleepB";el.className="mono";el.style.cssText="position:absolute;right:88px;top:150px;font-size:15px;color:#b9ae96;letter-spacing:.08em;z-index:5";$("wrap").appendChild(el)}el.textContent="SLEEP IN "+sleepLeft()+" MIN"}
 /* ---------- launcher: every installed app ---------- */
 var APPS=null,BAN={};
 function allApps(){if(APPS)return APPS;try{APPS=HAS&&Native.allApps?JSON.parse(Native.allApps()):[]}catch(e){APPS=[]}
@@ -550,12 +618,14 @@ window.remoteCmd=function(c){var k=String(c).split(":");
  else if(c=="photo"){if(PH.length){phIdx=(phIdx+1)%PH.length;showPhoto()}}
  else if(c=="sunrise")sunrise();
  else if(c=="wakeup")stopWake();
+ else if(k[0]=="sleep"){sleepIn(+k[1]||0)}
+ else if(c=="shiftcheck"){shiftCheck(true)}
  else if(c=="snooze")snoozeWake();
  else if(k[0]=="alarm"){PREFS.alarmOn=k[1]=="on";savePrefs();toast(PREFS.alarmOn?"Alarm on":"Alarm off");if(openView=="settings")renderSettings()}
  else if(k[0]=="wake"&&k[1]){setAction("wake|"+k[1].replace(".",":"));toast("Wake "+(PREFS.wake.indexOf(k[1].replace(".",":"))>=0?"on":"off")+" at "+k[1].replace(".",":"))}
  else if(c=="refresh")refresh();
  reportState()};
-function reportState(){if(!HAS||!Native.reportState)return;try{var p=profile();Native.reportState(JSON.stringify({view:openView||"home",profile:p.id,brightness:p.brightness,volume:p.volume,playing:NP&&NP.title?NP.title:"",alarm:PREFS.alarmOn,wake:PREFS.wake,waking:waking()}))}catch(e){}}
+function reportState(){if(!HAS||!Native.reportState)return;try{var p=profile();Native.reportState(JSON.stringify({view:openView||"home",profile:p.id,brightness:p.brightness,volume:p.volume,playing:NP&&NP.title?NP.title:"",alarm:PREFS.alarmOn,wake:PREFS.wake,shift:autoWakeLive(),sleep:sleepLeft(),waking:waking()}))}catch(e){}}
 function toast(t){var el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.style.cssText="position:absolute;right:80px;top:60px;padding:16px 26px;border-radius:14px;background:#2b241c;color:#f6efe0;font-size:24px;transition:opacity .4s;z-index:50";$("wrap").appendChild(el)}el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(function(){el.style.opacity=0},1800)}
 
 /* ---------- screensaver mode ---------- */
@@ -576,7 +646,7 @@ function move(dir){var l=focusables();if(!cur||l.indexOf(cur)<0){focusFirst();re
  if(!cands.length)return;var ov=cands.filter(function(c){return c.ov}),pool=ov.length?ov:cands;pool.sort(function(x,y){return x.d-y.d});
  var best=pool[0].e;if(best.getAttribute("data-tab")){var act=document.querySelector('[data-tab="'+evTab+'"]');if(act&&dir=="U")best=act}
  setFocus(best)}
-function activate(el){if(!el)return;var o=el.getAttribute("data-open"),p=el.getAttribute("data-launch"),fbv=el.getAttribute("data-fb");if(fbv){feedback(fbv);return}var inp=el.getAttribute("data-input");if(inp){if(HAS&&Native.openInput)Native.openInput(inp);return}var lg=el.getAttribute("data-log");if(lg){logSession(lg);return}var bk=el.getAttribute("data-break");if(bk){openDetail("break:"+bk,true);return}var st=el.getAttribute("data-set");if(st){setAction(st);return}var tb=el.getAttribute("data-tab");if(tb){evTab=tb;evAll=false;renderEvents();return}var mo=el.getAttribute("data-more");if(mo!=null){evAll=mo=="1";renderEvents();return}
+function activate(el){if(!el)return;var o=el.getAttribute("data-open"),p=el.getAttribute("data-launch"),fbv=el.getAttribute("data-fb");if(fbv){feedback(fbv);return}var sl=el.getAttribute("data-sleep");if(sl!=null){sleepIn(+sl);closeDetail();return}var jd=el.getAttribute("data-jday");if(jd!=null){JDAY=+jd;openDetail("jump",false);var b2=$("dBody").querySelector('[data-jday="'+jd+'"]');if(b2)setFocus(b2);return}var inp=el.getAttribute("data-input");if(inp){if(HAS&&Native.openInput)Native.openInput(inp);return}var lg=el.getAttribute("data-log");if(lg){logSession(lg);return}var bk=el.getAttribute("data-break");if(bk){openDetail("break:"+bk,true);return}var st=el.getAttribute("data-set");if(st){setAction(st);return}var tb=el.getAttribute("data-tab");if(tb){evTab=tb;evAll=false;renderEvents();return}var mo=el.getAttribute("data-more");if(mo!=null){evAll=mo=="1";renderEvents();return}
  if(o){openDetail(o);return}
  if(p){if(p=="com.spotify.tv.android"&&el.id=="playPill"&&CFG.playlistUri&&HAS&&!(NP&&NP.title)){if(Native.openUri(CFG.playlistUri,p))return}if(HAS)Native.launch(p)}}
 document.addEventListener("keydown",function(e){var k=e.keyCode;
@@ -591,7 +661,7 @@ setInterval(function(){if(!openView&&document.body.className!="dream"){var c=cur
 function fit(){var vw=Math.min(window.innerWidth,screen.width||window.innerWidth),vh=Math.min(window.innerHeight,screen.height||window.innerHeight),k=Math.min(vw/1920,vh/1080);$("wrap").style.transformOrigin="0 0";$("wrap").style.transform="scale("+k+")"}
 function render(){applyProfile(false);clock();renderCards();renderDock();renderWeekLine();if(!openView)focusFirst()}
 function refresh(){
- var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,weather_code&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
+ var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_500hPa,wind_direction_500hPa,cloud_cover_1000hPa,geopotential_height_1000hPa,cloud_cover_950hPa,geopotential_height_950hPa,cloud_cover_925hPa,geopotential_height_925hPa,cloud_cover_900hPa,geopotential_height_900hPa,cloud_cover_850hPa,geopotential_height_850hPa,cloud_cover_800hPa,geopotential_height_800hPa,cloud_cover_700hPa,geopotential_height_700hPa,cloud_cover_600hPa,geopotential_height_600hPa,cloud_cover_500hPa,geopotential_height_500hPa,visibility,cape,freezing_level_height,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,weather_code&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
  var m="https://marine-api.open-meteo.com/v1/marine?latitude="+CFG.mlat+"&longitude="+CFG.mlon+"&hourly=wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,sea_level_height_msl&daily=swell_wave_height_max,swell_wave_direction_dominant,swell_wave_period_max&timezone=Australia%2FSydney&forecast_days=7";
  Promise.all([getJSON(f),getJSON(m)]).then(function(x){F=x[0];M=x[1];W=x[1];OFFLINE=0;saveCache();stat("wx",true,"Open-Meteo");stat("marine",true,"Open-Meteo marine");try{loadBuoy()}catch(e){}try{loadCal()}catch(e){}if((PREFS.cards[mode()]||[]).indexOf("events")>=0){try{loadEvents()}catch(e){}}if(!openView)render()}).catch(function(){stat("wx",false,"couldn't reach Open-Meteo");if(!F&&useCache()){stat("wx",false,"offline, using saved forecast");if(!openView)render();setTimeout(function(){toast("No internet · forecast saved at "+new Date(OFFLINE).toTimeString().slice(0,5))},800);return}if(F&&OFFLINE)toast("Still offline · forecast from "+new Date(OFFLINE).toTimeString().slice(0,5));if(F)return;$("cards").innerHTML='<p class="err" style="font-size:28px">Forecast didn\'t load. Check the Wi-Fi.</p>'})}
 function loadConfig(){if(!HAS)return;try{var c=JSON.parse(Native.readText("/sdcard/TV-Morning/config.json")||"{}");for(var k in c)CFG[k]=c[k]}catch(e){}}
@@ -604,7 +674,7 @@ function wakeBanner(on){var el=$("wakeB");if(!on){if(el)el.remove();return}if(!e
 function stopWake(){if(SUN){clearInterval(SUN);SUN=null}if(SNOOZE){clearTimeout(SNOOZE);SNOOZE=null}wakeBanner(false);$("dimL").style.transition="opacity 1.5s";applyProfile(true);toast("Up and at it")}
 function snoozeWake(){if(SUN){clearInterval(SUN);SUN=null}wakeBanner(false);$("dimL").style.transition="opacity 2s";$("dimL").style.opacity=0.97;if(HAS){Native.setVolume(0);Native.setBrightness(0)}toast("10 more minutes");if(SNOOZE)clearTimeout(SNOOZE);SNOOZE=setTimeout(function(){SNOOZE=null;sunrise()},600000)}
 function waking(){return!!(SUN||SNOOZE)}
-window.onWake=function(){if(openView)closeDetail();refresh();if(new Date().getHours()<11)sunrise();else applyProfile(true)};
+window.onWake=function(){try{var lw=+(localStorage.getItem("lastWake")||0);if(Date.now()-lw<2*36e5)return;localStorage.setItem("lastWake",Date.now())}catch(e){}if(openView)closeDetail();refresh();if(new Date().getHours()<11)sunrise();else applyProfile(true)};
 if(location.hash=="#dream"||(HAS&&Native.dream&&Native.dream())){loadConfig();bootDream();throw"dream"}
 loadConfig();loadPrefs();setTimeout(reportState,1500);fit();window.addEventListener("resize",fit);clock();initPhotos();renderDock();focusFirst();refresh();checkUpdate();setInterval(checkUpdate,1800000);if(HAS&&Native.wokeByAlarm())setTimeout(sunrise,1500);
 setInterval(function(){clock();var id=profile().id;if(id!=window._pid){window._pid=id;if(!openView&&F)render()}},15000);if(HAS)Native.schedule(CFG.wakeTimes);applyProfile(false);setInterval(function(){if(!openView)refresh()},900000);
