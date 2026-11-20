@@ -5,7 +5,7 @@
 <!-- MORNING-PAGE -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Morning</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#12110d;color:#f6efe0;font-family:Inter,Arial,sans-serif}
@@ -162,8 +162,9 @@ function applyProfile(force){var p=profile(),last=null;try{last=localStorage.get
  $("tone").style.opacity=p.warm;$("dimL").style.opacity=p.dim;
  if(force||last!=p.id){if(HAS){Native.setVolume(p.volume);var okB=Native.setBrightness(Math.round(p.brightness*2.55));stat("bright",okB,okB?"set to "+p.brightness+"% (check the screen actually changed)":"TV refused the change")}try{localStorage.setItem("profile",p.id)}catch(e){}}}
 function getJSON(u){
-  if(HAS){return new Promise(function(res,rej){setTimeout(function(){var t=Native.get(u);t?res(JSON.parse(t)):rej("net")},0)})}
-  return fetch(u).then(function(r){return r.json()});
+  var nat=function(){return new Promise(function(res,rej){setTimeout(function(){var t=Native.get(u);t?res(JSON.parse(t)):rej("net")},0)})};
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},20000);
+  return fetch(u,ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok)throw"http";return r.json()}).catch(function(e){clearTimeout(tm);if(HAS)return nat();throw e});
 }
 
 
@@ -454,7 +455,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="2.3 · 16 Nov";
+var VERSION="2.5 · 21 Nov";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -464,7 +465,7 @@ function statusBody(){var perms=HAS?[
   ["Now playing access",Native.nowPlaying?Native.nowPlaying()!=="denied":false,Native.nowPlaying&&Native.nowPlaying()==="denied"?"Not granted. Re-run the install":"Shows when something is playing"],
   ["Recent apps access",Native.recentApps?(Native.recentApps()!==""?true:null):false,Native.recentApps&&Native.recentApps()!==""?"Jump back in is working":"Nothing yet. Use an app for a minute, or usage access wasn't granted"],
   ["Phone remote",Native.remoteUrl?!!Native.remoteUrl():false,Native.remoteUrl?Native.remoteUrl().replace("http://",""):""]]:[];
- var rows=[["Forecast","wx"],["Surf model","marine"],["Port Kembla buoy","buoy"],["Calendar","cal"],["Events","events"],["Photos","photos"],["Page update","update"],["Brightness control","bright"]].map(function(x){var v=STAT[x[1]];
+ var rows=[["Shift relay","shift"],["Forecast","wx"],["Surf model","marine"],["Port Kembla buoy","buoy"],["Calendar","cal"],["Events","events"],["Photos","photos"],["Page update","update"],["Brightness control","bright"]].map(function(x){var v=STAT[x[1]];
    return[x[0],v?v.ok:null,v?(v.note+(v.t?" · "+v.t.toTimeString().slice(0,5):"")):"not checked yet"]}).concat(perms);
  return'<div class="box"><table class="tbl" style="width:100%">'+rows.map(function(r){var c=r[1]===null?"#8a8270":r[1]?"#9fd4a8":"#e58b7a",w=r[1]===null?"—":r[1]?"OK":"Problem";
   return'<tr><td style="font-size:24px;width:360px">'+r[0]+'</td><td class="mono" style="color:'+c+';width:160px">'+w+'</td><td style="color:#b9ae96;font-size:19px">'+esc(String(r[2]||""))+'</td></tr>'}).join("")+'</table></div>'+
@@ -487,7 +488,7 @@ function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;fo
   (u?'<p class="lab" style="color:#8a8270;margin:26px 0 10px">OPEN THIS IN SAFARI</p><p class="mono" style="font-size:40px;margin:0;color:#f6efe0">'+esc(u.replace("http://",""))+'</p><p style="font-size:20px;color:#b9ae96;margin:26px 0 0">Then tap Share → Add to Home Screen. It opens like an app from then on.<br>The 4 digits at the end are your code. Anyone without it is refused.</p>':'<p style="font-size:22px">The TV isn\'t on Wi-Fi right now.</p>')}
  if(setSec=="system"){h=statusBody()+(HAS&&Native.isHome?'<div style="margin-top:22px;display:flex;gap:14px;align-items:center"><p class="lab" style="color:#8a8270;margin-right:8px">HOME BUTTON OPENS</p>'+chip("Morning",Native.isHome(),"home|1")+chip("Google TV home",!Native.isHome(),"home|0")+'</div>':"")}
  if(setSec=="wake"){h=note("The app comes to the front at these times and tries to switch the TV on. A morning time runs the sunrise: OK on the remote wakes you up now, Back gives you 10 more minutes.")+'<div style="margin-bottom:22px;display:flex">'+chip(PREFS.alarmOn?"Alarm on":"Alarm off",PREFS.alarmOn,"alarmT")+'</div>'+
-  (function(){var a=autoWakeLive();return'<div class="box" style="margin-bottom:22px;background:#24221b"><p class="lab" style="color:#8a8270">SHIFT ALARM · CHECKED AT SUNSET</p><p style="font-size:22px;margin:10px 0">'+(a?"Alarm "+a.time+" "+(new Date(a.date).toDateString()==new Date().toDateString()?"today":"tomorrow")+" for "+esc(a.title)+" at "+a.shift:"No shift in your calendar tomorrow, so your normal times apply")+'</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:18px;color:#b9ae96;margin-right:6px">Wake before shift:</span>'+[60,75,90,105,120].map(function(m){return chip(m+" min",(PREFS.lead||90)==m,"lead|"+m)}).join("")+chip("Check now",false,"shiftnow")+'</div></div>'})()+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
+  (function(){var a=autoWakeLive();return'<div class="box" style="margin-bottom:22px;background:#24221b"><p class="lab" style="color:#8a8270">SHIFT ALARM · FROM THE TIME SENT IN CHAT</p><p style="font-size:22px;margin:10px 0">'+(a?"Alarm "+a.time+" "+(new Date(a.date).toDateString()==new Date().toDateString()?"today":"tomorrow")+" for your "+a.shift+" start ("+(a.src=="cal"?"from calendar":"sent from your phone")+")":"No shift time received, so your normal times apply")+'</p><p style="font-size:17px;color:#8a8270;margin:0 0 12px">Send it from your iPhone with the "Shift time" shortcut or Siri, e.g. "6:30" or "tomorrow 6:30". "Off" clears it.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:18px;color:#b9ae96;margin-right:6px">Wake before shift:</span>'+[60,75,90,105,120].map(function(m){return chip(m+" min",(PREFS.lead||90)==m,"lead|"+m)}).join("")+chip("Check now",false,"shiftnow")+chip(calOn()?"Also use calendar: on":"Also use calendar: off",!!calOn(),"shcal")+(a?chip("Clear",false,"shclear"):"")+'</div></div>'})()+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
   '<div style="margin-top:40px;display:flex">'+chip("Reset everything to default",false,"reset")+'</div>'}
  return h}
 function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["tvrow","TV row"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
@@ -502,8 +503,10 @@ function setAction(a){var k=a.split("|"),i;
  if(k[0]=="wake"){var w=PREFS.wake;i=w.indexOf(k[1]);if(i>=0)w.splice(i,1);else w.push(k[1]);w.sort(function(x,y){return(+x.replace(":",""))-(+y.replace(":",""))});savePrefs();if(openView=="settings")renderSettings(a);return}
  if(k[0]=="alarmT"){PREFS.alarmOn=!PREFS.alarmOn;savePrefs();renderSettings(a);return}
  if(k[0]=="home"){Native.setHome(k[1]=="1");renderSettings(a);return}
- if(k[0]=="lead"){PREFS.lead=+k[1];shiftCheck(true);renderSettings(a);return}
- if(k[0]=="shiftnow"){shiftCheck(true);renderSettings(a);return}
+ if(k[0]=="lead"){PREFS.lead=+k[1];var aw2=autoWakeLive();if(aw2&&aw2.startMs)setShift(new Date(aw2.startMs),aw2.src);else shiftCheck(true);renderSettings(a);return}
+ if(k[0]=="shcal"){PREFS.shiftCal=!calOn();shiftCheck(true);renderSettings(a);return}
+ if(k[0]=="shclear"){delete PREFS.autoWake;savePrefs();renderSettings(a);return}
+ if(k[0]=="shiftnow"){pollShift();shiftCheck(true);renderSettings(a);return}
  if(k[0]=="tv"){var r=(PREFS.tvRow||TVDEF.slice()).slice(),i2=r.indexOf(k[1]);if(i2>=0)r.splice(i2,1);else{if(r.length>=6)r.pop();r.push(k[1])}PREFS.tvRow=r;savePrefs();renderDock();renderSettings(a);return}
  if(k[0]=="tvreset"){delete PREFS.tvRow;savePrefs();renderDock();renderSettings(a);return}
  if(k[0]=="refresh"){refresh();toast("Refreshing…");setTimeout(function(){if(openView=="settings")renderSettings(a)},4000);return}
@@ -578,15 +581,33 @@ function weekJumpShort(){var out=[];for(var d=0;d<7&&d*24+18<F.hourly.time.lengt
 function shiftWords(){return PREFS.shiftWords||["shift"]}
 function tomorrowsShift(){var d=new Date();d.setDate(d.getDate()+1);var ds=d.toDateString(),re=new RegExp(shiftWords().join("|"),"i");
  return CAL.filter(function(e){return!e.allDay&&e.start.toDateString()==ds&&re.test(e.title||"")}).sort(function(a,b){return a.start-b.start})[0]||null}
-function shiftCheck(force){var today=new Date().toDateString();if(!force&&PREFS.shiftChecked==today)return;
+function shiftCheck(force){var today=new Date().toDateString();if(!force&&PREFS.shiftChecked==today)return;if(!calOn()){var a0=autoWakeLive();if(!a0||a0.src!="chat")pollShift();return}var cur0=autoWakeLive();if(cur0&&cur0.src=="chat")return;
  var e=tomorrowsShift(),lead=PREFS.lead||90;
- if(e){var w=new Date(e.start.getTime()-lead*60000);PREFS.autoWake={date:e.start.toDateString(),time:w.getHours()+":"+pad(w.getMinutes()),shift:e.start.getHours()+":"+pad(e.start.getMinutes()),title:e.title}}
+ if(e){var w=new Date(e.start.getTime()-lead*60000);PREFS.autoWake={date:w.toDateString(),time:w.getHours()+":"+pad(w.getMinutes()),shift:e.start.getHours()+":"+pad(e.start.getMinutes()),startMs:e.start.getTime(),title:e.title,src:"cal"}}
  else delete PREFS.autoWake;
  PREFS.shiftChecked=today;savePrefs();
  if(e)toast("Tomorrow: alarm "+PREFS.autoWake.time+" for your "+PREFS.autoWake.shift+" shift")}
-function autoWakeLive(){var a=PREFS.autoWake;if(!a)return null;var d=new Date(a.date),t=new Date();t.setHours(0,0,0,0);return d>=t?a:null}
+function autoWakeLive(){var a=PREFS.autoWake;if(!a)return null;if(a.startMs)return a.startMs>Date.now()?a:null;var d=new Date(a.date),t=new Date();t.setHours(0,0,0,0);return d>=t?a:null}
 setInterval(function(){try{if(!F)return;var ss=new Date(F.daily.sunset[0]);if(new Date()>=ss)shiftCheck(false)}catch(e){}},600000);
 
+
+/* ---------- shift time from chat: sent from the iPhone (Shortcut / Siri) or by Claude to a private ntfy topic ---------- */
+var SHIFT_TOPIC="";function calOn(){return PREFS.shiftCal!==undefined?!!PREFS.shiftCal:!(CFG.shiftTopic||SHIFT_TOPIC)}
+function parseShift(msg,sent){var m=String(msg).toLowerCase();if(/\b(off|no shift|cancel|clear)\b/.test(m))return{off:true};
+ var tm=m.match(/\b(\d{1,2})[:.h](\d{2})\s*(am|pm)?/)||m.match(/\b(\d{1,2})()\s*(am|pm)\b/)||(m.length<24?m.match(/\b(\d{1,2})()()\b(?![\/.:]\d)/):null);if(!tm)return null;var h=+tm[1],mi=+(tm[2]||0);if(tm[3]=="pm"&&h<12)h+=12;if(tm[3]=="am"&&h==12)h=0;if(h>23||mi>59)return null;
+ var base=new Date(sent),d=new Date(base);d.setHours(h,mi,0,0);var days=["sun","mon","tue","wed","thu","fri","sat"],dm=m.match(/\b(today|tomorrow|tmrw|sun|mon|tue|wed|thu|fri|sat)/);
+ if(dm&&dm[1]=="today"){}else if(dm&&(dm[1]=="tomorrow"||dm[1]=="tmrw")){d.setDate(d.getDate()+1)}else if(dm){var want=days.indexOf(dm[1]);var add=(want-d.getDay()+7)%7;if(add==0&&d<=base)add=7;d.setDate(d.getDate()+add)}else if(d<=base)d.setDate(d.getDate()+1);
+ return{start:d}}
+function setShift(start,src){var lead=PREFS.lead||90,w=new Date(start.getTime()-lead*60000);
+ PREFS.autoWake={date:w.toDateString(),time:w.getHours()+":"+pad(w.getMinutes()),shift:start.getHours()+":"+pad(start.getMinutes()),startMs:start.getTime(),title:src=="cal"?"calendar shift":"shift (from chat)",src:src};savePrefs();
+ toast("Alarm "+PREFS.autoWake.time+" "+(w.toDateString()==new Date().toDateString()?"today":DAYS[w.getDay()])+" for your "+PREFS.autoWake.shift+" start")}
+function pollShift(){var topic=CFG.shiftTopic||SHIFT_TOPIC;if(!HAS||!topic)return;var t=Native.get("https://ntfy.sh/"+topic+"/json?poll=1&since=12h");if(!t){stat("shift",false,"couldn't reach the shift relay");return}
+ var last=null;t.split("\n").forEach(function(l){try{var j=JSON.parse(l);if(j.event=="message"&&j.id!="VNYvAG5aTT6A")last=j}catch(e){}});stat("shift",true,last?"last message: \""+last.message+"\"":"no shift message in the last 12 h");
+ if(!last||PREFS.lastShiftId==last.id||last.id=="VNYvAG5aTT6A")return;PREFS.lastShiftId=last.id;var r=parseShift(last.message,last.time*1000);
+ if(!r){savePrefs();toast("Couldn't read a time in: "+last.message);return}
+ if(r.off){delete PREFS.autoWake;savePrefs();toast("Shift alarm cleared");return}
+ setShift(r.start,"chat")}
+setInterval(function(){try{pollShift()}catch(e){}},300000);setTimeout(function(){try{pollShift()}catch(e){}},5000);
 /* ---------- sleep timer ---------- */
 var SLEEP=null;
 function sleepIn(m){if(SLEEP){clearTimeout(SLEEP.t);clearInterval(SLEEP.i)}if(!m){SLEEP=null;if(HAS&&Native.sleepIn)Native.sleepIn(0);toast("Sleep timer off");renderSleepBadge();return}
@@ -619,7 +640,8 @@ window.remoteCmd=function(c){var k=String(c).split(":");
  else if(c=="sunrise")sunrise();
  else if(c=="wakeup")stopWake();
  else if(k[0]=="sleep"){sleepIn(+k[1]||0)}
- else if(c=="shiftcheck"){shiftCheck(true)}
+ else if(c=="shiftcheck"){pollShift();shiftCheck(true)}
+ else if(k[0]=="shift"){var r2=parseShift(k.slice(1).join(":").replace(".",":"),Date.now());if(r2&&r2.off){delete PREFS.autoWake;savePrefs()}else if(r2)setShift(r2.start,"phone")}
  else if(c=="snooze")snoozeWake();
  else if(k[0]=="alarm"){PREFS.alarmOn=k[1]=="on";savePrefs();toast(PREFS.alarmOn?"Alarm on":"Alarm off");if(openView=="settings")renderSettings()}
  else if(k[0]=="wake"&&k[1]){setAction("wake|"+k[1].replace(".",":"));toast("Wake "+(PREFS.wake.indexOf(k[1].replace(".",":"))>=0?"on":"off")+" at "+k[1].replace(".",":"))}
@@ -663,7 +685,7 @@ function render(){applyProfile(false);clock();renderCards();renderDock();renderW
 function refresh(){
  var f="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,dew_point_2m,cloud_cover_low,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,wind_speed_900hPa,wind_direction_900hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_800hPa,wind_direction_800hPa,wind_speed_500hPa,wind_direction_500hPa,cloud_cover_1000hPa,geopotential_height_1000hPa,cloud_cover_950hPa,geopotential_height_950hPa,cloud_cover_925hPa,geopotential_height_925hPa,cloud_cover_900hPa,geopotential_height_900hPa,cloud_cover_850hPa,geopotential_height_850hPa,cloud_cover_800hPa,geopotential_height_800hPa,cloud_cover_700hPa,geopotential_height_700hPa,cloud_cover_600hPa,geopotential_height_600hPa,cloud_cover_500hPa,geopotential_height_500hPa,visibility,cape,freezing_level_height,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,weather_code&wind_speed_unit=kn&timezone=Australia%2FSydney&forecast_days=7";
  var m="https://marine-api.open-meteo.com/v1/marine?latitude="+CFG.mlat+"&longitude="+CFG.mlon+"&hourly=wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,sea_level_height_msl&daily=swell_wave_height_max,swell_wave_direction_dominant,swell_wave_period_max&timezone=Australia%2FSydney&forecast_days=7";
- Promise.all([getJSON(f),getJSON(m)]).then(function(x){F=x[0];M=x[1];W=x[1];OFFLINE=0;saveCache();stat("wx",true,"Open-Meteo");stat("marine",true,"Open-Meteo marine");try{loadBuoy()}catch(e){}try{loadCal()}catch(e){}if((PREFS.cards[mode()]||[]).indexOf("events")>=0){try{loadEvents()}catch(e){}}if(!openView)render()}).catch(function(){stat("wx",false,"couldn't reach Open-Meteo");if(!F&&useCache()){stat("wx",false,"offline, using saved forecast");if(!openView)render();setTimeout(function(){toast("No internet · forecast saved at "+new Date(OFFLINE).toTimeString().slice(0,5))},800);return}if(F&&OFFLINE)toast("Still offline · forecast from "+new Date(OFFLINE).toTimeString().slice(0,5));if(F)return;$("cards").innerHTML='<p class="err" style="font-size:28px">Forecast didn\'t load. Check the Wi-Fi.</p>'})}
+ Promise.all([getJSON(f),getJSON(m)]).then(function(x){F=x[0];M=x[1];W=x[1];OFFLINE=0;saveCache();stat("wx",true,"Open-Meteo");stat("marine",true,"Open-Meteo marine");if(!openView)render();setTimeout(function(){try{loadBuoy()}catch(e){}},300);setTimeout(function(){try{loadCal()}catch(e){}},900);if((PREFS.cards[mode()]||[]).indexOf("events")>=0){setTimeout(function(){try{loadEvents()}catch(e){}},1500)}}).catch(function(){stat("wx",false,"couldn't reach Open-Meteo");if(!F&&useCache()){stat("wx",false,"offline, using saved forecast");if(!openView)render();setTimeout(function(){toast("No internet · forecast saved at "+new Date(OFFLINE).toTimeString().slice(0,5))},800);return}if(F&&OFFLINE)toast("Still offline · forecast from "+new Date(OFFLINE).toTimeString().slice(0,5));if(F)return;$("cards").innerHTML='<p class="err" style="font-size:28px">Forecast didn\'t load. Check the Wi-Fi.</p>'})}
 function loadConfig(){if(!HAS)return;try{var c=JSON.parse(Native.readText("/sdcard/TV-Morning/config.json")||"{}");for(var k in c)CFG[k]=c[k]}catch(e){}}
 function checkUpdate(){if(!HAS||!CFG.updateUrl){stat("update",null,"no update link");return}setTimeout(function(){var r=Native.checkUpdate(CFG.updateUrl);stat("update",r!="fail",r=="same"?"up to date":r=="updated"?"new page installed":"couldn't reach GitHub");if(r=="updated")Native.reload()},3000)}
 var SUN=null,SNOOZE=null;
@@ -676,7 +698,7 @@ function snoozeWake(){if(SUN){clearInterval(SUN);SUN=null}wakeBanner(false);$("d
 function waking(){return!!(SUN||SNOOZE)}
 window.onWake=function(){try{var lw=+(localStorage.getItem("lastWake")||0);if(Date.now()-lw<2*36e5)return;localStorage.setItem("lastWake",Date.now())}catch(e){}if(openView)closeDetail();refresh();if(new Date().getHours()<11)sunrise();else applyProfile(true)};
 if(location.hash=="#dream"||(HAS&&Native.dream&&Native.dream())){loadConfig();bootDream();throw"dream"}
-loadConfig();loadPrefs();setTimeout(reportState,1500);fit();window.addEventListener("resize",fit);clock();initPhotos();renderDock();focusFirst();refresh();checkUpdate();setInterval(checkUpdate,1800000);if(HAS&&Native.wokeByAlarm())setTimeout(sunrise,1500);
+loadConfig();loadPrefs();setTimeout(reportState,1500);fit();window.addEventListener("resize",fit);clock();initPhotos();renderDock();if(useCache()){OFFLINE=0;render()}else{$("cards").innerHTML='<p class="mono" style="font-size:20px;color:#8a8270">Loading forecast…</p>'}focusFirst();setTimeout(refresh,50);setTimeout(checkUpdate,60000);setInterval(checkUpdate,1800000);if(HAS&&Native.wokeByAlarm())setTimeout(sunrise,1500);
 setInterval(function(){clock();var id=profile().id;if(id!=window._pid){window._pid=id;if(!openView&&F)render()}},15000);if(HAS)Native.schedule(CFG.wakeTimes);applyProfile(false);setInterval(function(){if(!openView)refresh()},900000);
 </script>
 </body>
