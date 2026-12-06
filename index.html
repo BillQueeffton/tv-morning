@@ -78,11 +78,11 @@ body.dream #hello{opacity:.85}
 body.dream #shadeB{height:420px;opacity:1;background:linear-gradient(rgba(18,17,13,0),rgba(18,17,13,.5))}
 body.dream #hello *,body.dream #capS{color:#f6efe0!important}
 body.dream #hello,body.dream #capT,body.dream #capS{text-shadow:0 2px 24px rgba(0,0,0,.7),0 0 4px rgba(0,0,0,.35)}
-#dock .app.bt{width:176px;height:99px;padding:0;overflow:hidden;background:#24221b;position:relative;justify-content:center}
+#dock .app.bt{width:200px;height:112px;padding:0;overflow:hidden;background:#24221b;position:relative;justify-content:center}
 #dock .app.bt img{width:100%;height:100%;object-fit:cover;display:block}
 #dock .app.bt span{font-size:17px;padding:0 8px;text-align:center}
 #dock .app.bt .bk{position:absolute;left:8px;top:8px;font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;color:#12110d;background:#e08a4f;padding:4px 6px;border-radius:5px}
-#dock .app.ut{width:99px;height:99px;flex-direction:column;gap:6px;background:#2a2820;color:#d4c59e}
+#dock .app.ut{width:112px;height:112px;flex-direction:column;gap:6px;background:#2a2820;color:#d4c59e}
 #dock .app.ut span{font-size:13px;color:#b9ae96}
 .app.tile.focus{transform:scale(1.06)}
 .app.np{width:auto;padding:0 26px;background:#2b241c;color:#f6efe0}
@@ -278,10 +278,11 @@ var TVDEF=["com.netflix.ninja","au.com.stan.and","com.google.android.youtube.tv"
 function appLabel(p){var a=allApps().filter(function(x){return x.pkg==p})[0];return a?a.label:p}
 function bannerTile(p,label,extra){var img=banner(p),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
  return'<div class="app f bt" data-launch="'+esc(p)+'" title="'+esc(label)+'">'+(img&&!ic?'<img src="'+img+'">':(img?'<img src="'+img+'" style="width:52px;height:52px;object-fit:contain;margin-right:10px">':'')+'<span>'+esc(label)+'</span>')+(extra||"")+'</div>'}
-function renderDock(){readTV();renderPlay();var h="",used=[],n=0,MAXB=5,have=allApps().map(function(a){return a.pkg});
- RECENT.slice(0,2).forEach(function(a){if(n<MAXB&&!HIDE.test(a[1])){used.push(a[1]);n++;h+=bannerTile(a[1],a[0],'<b class="bk">BACK IN</b>')}});
- (PREFS.tvRow||TVDEF).forEach(function(p){if(n<MAXB&&used.indexOf(p)<0&&(!HAS||have.indexOf(p)>=0)){used.push(p);n++;h+=bannerTile(p,appLabel(p))}});
- h+='<div class="app f ut" data-open="inputs">'+ICON.inputs+'<span>Inputs</span></div><div class="app f ut" data-launch="com.tcl.suspension">'+ICON.quick+'<span>Quick panel</span></div><div class="app f ut" data-open="sleep">'+ICON.sleep+'<span>Sleep</span></div><div class="app f ut" data-open="apps">'+ICON.apps+'<span>All apps</span></div><div class="app f ut" data-open="settings">'+ICON.custom+'<span>Customise</span></div>';
+var STREAM=[["Paramount+",/paramount/i,["com.cbs.ott","com.cbs.app","com.paramount.plus"]],["HBO Max",/hbo|^max$/i,["com.wbd.stream","com.hbo.hbonow"]],["Apple TV",/apple ?tv/i,["com.apple.atve.androidtv.appletv"]],["Netflix",/netflix/i,["com.netflix.ninja"]],["Stan",/^stan\b/i,["au.com.stan.and","au.com.stan.and.tv"]],["Prime Video",/prime video/i,["com.amazon.amazonvideo.livingroom"]],["9Now",/9 ?now/i,["au.com.nine.jumpin.android","au.com.nine.jumpin"]]];
+function streamApps(){var all=allApps(),out=[];STREAM.forEach(function(s){var a=all.filter(function(x){return s[2].indexOf(x.pkg)>=0})[0]||all.filter(function(x){return s[1].test(x.label)})[0];if(a)out.push({label:s[0],pkg:a.pkg});else if(!HAS)out.push({label:s[0],pkg:s[2][0]})});return out}
+function renderDock(){readTV();renderPlay();var h="";
+ streamApps().forEach(function(a){h+=bannerTile(a.pkg,a.label)});
+ h+='<div class="app f ut" data-open="apps">'+ICON.apps+'<span>All apps</span></div>';
  $("dock").innerHTML=h;}
 function renderWeekLine(){var d=new Date(),h="";if(!CAL.length){$("weekLine").innerHTML='<span style="color:#b9ae96">Connect your calendar to see the week</span>';return}
  CAL.filter(function(e){return e.start>=new Date(d.getFullYear(),d.getMonth(),d.getDate())}).slice(0,3).forEach(function(e,i){var today=e.start.toDateString()==d.toDateString();h+='<span><b style="font-weight:500;'+(today?"color:#e08a4f":"")+'">'+(today?"Today":DAYS[e.start.getDay()])+'</b> '+(e.allDay?"":e.start.getHours()+":"+pad(e.start.getMinutes())+" ")+esc(e.title)+'</span>'});
@@ -341,7 +342,7 @@ function openDetail(v,push){if(v=="jump"&&push===undefined&&!openView)JDAY=new D
    b='<div style="display:flex;gap:16px;flex-wrap:wrap">'+[15,30,45,60,90,120].map(function(m){return'<div class="app f" style="width:180px;height:120px;font-size:30px;flex-direction:column" data-sleep="'+m+'">'+m+'<span style="font-size:15px;color:#b9ae96">MIN</span></div>'}).join("")+'<div class="app f" style="width:180px;height:120px;font-size:24px" data-sleep="0">Off</div></div>'+
     '<p style="font-size:20px;color:#b9ae96;margin-top:30px">'+(HAS&&Native.sleepIn?"Works over any app. The volume fades for the last minute, then the TV goes to standby.":"For now the timer only fades out Morning itself. Turning the whole TV off from any app comes with the next app update.")+'</p>'}
  if(v=="apps"){t="All apps";s="Every app on the TV";var list=allApps().filter(function(a){return!HIDE.test(a.pkg)});
-   b='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">'+list.map(function(a){var img=banner(a.pkg),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
+   b='<div style="display:flex;gap:16px;margin-bottom:26px"><div class="app f ut" data-open="inputs">'+ICON.inputs+'<span>Inputs</span></div><div class="app f ut" data-launch="com.tcl.suspension">'+ICON.quick+'<span>Quick panel</span></div><div class="app f ut" data-open="sleep">'+ICON.sleep+'<span>Sleep</span></div><div class="app f ut" data-open="settings">'+ICON.custom+'<span>Customise</span></div></div>'+'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">'+list.map(function(a){var img=banner(a.pkg),ic=img.indexOf("icon:")==0;img=img.replace("icon:","");
     return'<div class="app f tile" style="width:auto;height:auto;flex-direction:column;padding:0;overflow:hidden;background:#24221b" data-launch="'+esc(a.pkg)+'">'+
      (img?(ic?'<div style="height:150px;display:flex;align-items:center;justify-content:center;width:100%"><img src="'+img+'" style="width:84px;height:84px"></div><p style="margin:0 0 14px;font-size:17px">'+esc(a.label)+'</p>':'<img src="'+img+'" style="width:100%;aspect-ratio:16/9;display:block">')
      :'<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:21px;padding:0 10px;text-align:center">'+esc(a.label)+'</div>')+'</div>'}).join("")+'</div>'}
@@ -455,7 +456,7 @@ function icsDate(v){var y=+v.slice(0,4),m=+v.slice(4,6)-1,d=+v.slice(6,8);if(v.l
 
 
 /* ---------- health: what loaded, what didn't, and offline fallback ---------- */
-var VERSION="2.5 · 21 Nov";
+var VERSION="2.6 · 7 Dec";
 var STAT={};
 function stat(k,ok,note){STAT[k]={ok:ok,t:new Date(),note:note||""}}
 function saveCache(){try{localStorage.setItem("wx",JSON.stringify({t:Date.now(),F:F,M:M}))}catch(e){}}
@@ -491,7 +492,7 @@ function setBody(){var h="",note=function(x){return'<p style="margin:0 0 18px;fo
   (function(){var a=autoWakeLive();return'<div class="box" style="margin-bottom:22px;background:#24221b"><p class="lab" style="color:#8a8270">SHIFT ALARM · FROM THE TIME SENT IN CHAT</p><p style="font-size:22px;margin:10px 0">'+(a?"Alarm "+a.time+" "+(new Date(a.date).toDateString()==new Date().toDateString()?"today":"tomorrow")+" for your "+a.shift+" start ("+(a.src=="cal"?"from calendar":"sent from your phone")+")":"No shift time received, so your normal times apply")+'</p><p style="font-size:17px;color:#8a8270;margin:0 0 12px">Send it from your iPhone with the "Shift time" shortcut or Siri, e.g. "6:30" or "tomorrow 6:30". "Off" clears it.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:18px;color:#b9ae96;margin-right:6px">Wake before shift:</span>'+[60,75,90,105,120].map(function(m){return chip(m+" min",(PREFS.lead||90)==m,"lead|"+m)}).join("")+chip("Check now",false,"shiftnow")+chip(calOn()?"Also use calendar: on":"Also use calendar: off",!!calOn(),"shcal")+(a?chip("Clear",false,"shclear"):"")+'</div></div>'})()+'<div style="display:flex;gap:12px;flex-wrap:wrap">'+["5:00","5:30","6:00","6:30","7:00","7:30","17:00","17:30"].map(function(w){return chip(w,PREFS.wake.indexOf(w)>=0,"wake|"+w)}).join("")+'</div>'+
   '<div style="margin-top:40px;display:flex">'+chip("Reset everything to default",false,"reset")+'</div>'}
  return h}
-function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["tvrow","TV row"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
+function renderSettings(keep){var secs=[["phone","Phone remote"],["cards","Home cards"],["breaks","Surf breaks"],["sound","Your sound"],["light","Brightness & volume"],["wake","Wake-up"],["system","System check"]];
  $("dBody").innerHTML='<div class="row" style="align-items:flex-start"><div style="width:340px;display:flex;flex-direction:column;gap:10px">'+secs.map(function(x){return'<div class="app f" data-set="sec|'+x[0]+'" style="width:auto;justify-content:flex-start;padding:0 24px;height:64px;font-size:21px;'+(setSec==x[0]?"background:#2b241c;color:#f6efe0;box-shadow:inset 3px 0 0 #e08a4f":"")+'">'+x[1]+'</div>'}).join("")+'</div><div id="setPanel" class="box" style="flex:1;padding:30px 36px">'+setBody()+'</div></div>';
  var el=keep&&$("dBody").querySelector('[data-set="'+keep+'"]');setFocus(el||$("dBody").querySelector('[data-set="sec|'+setSec+'"]'))}
 function setAction(a){var k=a.split("|"),i;
@@ -618,9 +619,10 @@ function sleepLeft(){return SLEEP?Math.max(0,Math.round((SLEEP.end-Date.now())/6
 function renderSleepBadge(){var el=$("sleepB");if(!SLEEP||sleepLeft()<=0){if(el)el.remove();return}if(!el){el=document.createElement("div");el.id="sleepB";el.className="mono";el.style.cssText="position:absolute;right:88px;top:150px;font-size:15px;color:#b9ae96;letter-spacing:.08em;z-index:5";$("wrap").appendChild(el)}el.textContent="SLEEP IN "+sleepLeft()+" MIN"}
 /* ---------- launcher: every installed app ---------- */
 var APPS=null,BAN={};
-function allApps(){if(APPS)return APPS;try{APPS=HAS&&Native.allApps?JSON.parse(Native.allApps()):[]}catch(e){APPS=[]}
+function allApps(){if(APPS)return APPS;try{var c=JSON.parse(localStorage.getItem("apps")||"null");if(c&&c.length){APPS=c;setTimeout(freshApps,20000);return APPS}}catch(e){}try{APPS=HAS&&Native.allApps?JSON.parse(Native.allApps()):[];if(APPS.length)localStorage.setItem("apps",JSON.stringify(APPS))}catch(e){APPS=APPS||[]}
  if(!APPS.length)APPS=CFG.apps.map(function(a){return{label:a[0],pkg:a[1]}});return APPS}
-function banner(p){if(BAN[p]!=null)return BAN[p];try{BAN[p]=HAS&&Native.appBanner?Native.appBanner(p)||"":""}catch(e){BAN[p]=""}return BAN[p]}
+function freshApps(){try{var n=JSON.parse(Native.allApps());if(n.length&&JSON.stringify(n)!=JSON.stringify(APPS)){APPS=n;localStorage.setItem("apps",JSON.stringify(n));if(!openView)renderDock()}}catch(e){}}
+function banner(p){if(BAN[p]!=null)return BAN[p];try{var c=localStorage.getItem("ban:"+p);if(c!=null){BAN[p]=c;return c}}catch(e){}try{BAN[p]=HAS&&Native.appBanner?Native.appBanner(p)||"":""}catch(e){BAN[p]=""}try{localStorage.setItem("ban:"+p,BAN[p])}catch(e){}return BAN[p]}
 /* ---------- TV layer: what's playing and jump back in ---------- */
 var NP=null,RECENT=[];
 function readTV(){if(!HAS||!Native.nowPlaying)return;try{var n=Native.nowPlaying();stat("np",n!=="denied",n==="denied"?"permission not granted":"ok");NP=n&&n!=="denied"?JSON.parse(n):null}catch(e){NP=null}
@@ -665,18 +667,18 @@ function move(dir){var l=focusables();if(!cur||l.indexOf(cur)<0){focusFirst();re
   var ok=dir=="L"?b.right<=a.left+8:dir=="R"?b.left>=a.right-8:dir=="U"?b.bottom<=a.top+8:b.top>=a.bottom-8;if(!ok)return;
   var overlap=H?(b.top<a.bottom-4&&b.bottom>a.top+4):(b.left<a.right-4&&b.right>a.left+4);
   var main=H?Math.abs(dx):Math.abs(dy),side=H?Math.abs(dy):Math.abs(dx);cands.push({e:e,ov:overlap,d:main+side*2.5})});
- if(!cands.length)return;var ov=cands.filter(function(c){return c.ov}),pool=ov.length?ov:cands;pool.sort(function(x,y){return x.d-y.d});
+ if(!cands.length){var dk=$("dock");if(!openView&&H&&cur.parentNode==dk){var kids=dk.querySelectorAll(".f");setFocus(dir=="R"?kids[0]:kids[kids.length-1])}return}var ov=cands.filter(function(c){return c.ov}),pool=ov.length?ov:cands;pool.sort(function(x,y){return x.d-y.d});
  var best=pool[0].e;if(best.getAttribute("data-tab")){var act=document.querySelector('[data-tab="'+evTab+'"]');if(act&&dir=="U")best=act}
  setFocus(best)}
 function activate(el){if(!el)return;var o=el.getAttribute("data-open"),p=el.getAttribute("data-launch"),fbv=el.getAttribute("data-fb");if(fbv){feedback(fbv);return}var sl=el.getAttribute("data-sleep");if(sl!=null){sleepIn(+sl);closeDetail();return}var jd=el.getAttribute("data-jday");if(jd!=null){JDAY=+jd;openDetail("jump",false);var b2=$("dBody").querySelector('[data-jday="'+jd+'"]');if(b2)setFocus(b2);return}var inp=el.getAttribute("data-input");if(inp){if(HAS&&Native.openInput)Native.openInput(inp);return}var lg=el.getAttribute("data-log");if(lg){logSession(lg);return}var bk=el.getAttribute("data-break");if(bk){openDetail("break:"+bk,true);return}var st=el.getAttribute("data-set");if(st){setAction(st);return}var tb=el.getAttribute("data-tab");if(tb){evTab=tb;evAll=false;renderEvents();return}var mo=el.getAttribute("data-more");if(mo!=null){evAll=mo=="1";renderEvents();return}
  if(o){openDetail(o);return}
- if(p){if(p=="com.spotify.tv.android"&&el.id=="playPill"&&CFG.playlistUri&&HAS&&!(NP&&NP.title)){if(Native.openUri(CFG.playlistUri,p))return}if(HAS)Native.launch(p)}}
+ if(p){if(p=="com.spotify.tv.android"&&el.id=="playPill"&&CFG.playlistUri&&HAS&&!(NP&&NP.title)){if(Native.openUri(CFG.playlistUri,p))return}LASTP=p;if(HAS)Native.launch(p)}}
 document.addEventListener("keydown",function(e){var k=e.keyCode;
  if(k==37){move("L");e.preventDefault()}else if(k==39){move("R");e.preventDefault()}else if(k==38){move("U");e.preventDefault()}else if(k==40){move("D");e.preventDefault()}
  else if(k==13||k==23){if(waking()){stopWake();e.preventDefault();return}activate(cur);e.preventDefault()}});
 document.addEventListener("click",function(e){var t=e.target.closest?e.target.closest(".f"):null;if(t){setFocus(t);activate(t)}});
-window.onBackKey=function(){if(SUN){snoozeWake();return true}if(SNOOZE){stopWake();return true}if(openView){if(viewStack.length){openDetail(viewStack.pop(),false);return true}closeDetail();return true}return false};
-window.onResumeApp=function(){refresh();if(!openView)renderDock()};
+window.onBackKey=function(){if(SUN){snoozeWake();return true}if(SNOOZE){stopWake();return true}if(openView){if(viewStack.length){openDetail(viewStack.pop(),false);return true}closeDetail();return true}var dk=$("dock");if(cur&&cur.parentNode==dk)focusFirst();else setFocus(dk.querySelector(".f"));return true};
+var LASTP=null;window.onResumeApp=function(){refresh();if(!openView){renderDock();var t=LASTP&&$("dock").querySelector('[data-launch="'+LASTP+'"]');if(t)setFocus(t)}};
 setInterval(function(){if(!openView&&document.body.className!="dream"){var c=cur&&cur.parentNode&&cur.parentNode.id=="dock"?Array.prototype.indexOf.call($("dock").children,cur):-1;renderDock();if(c>=0)setFocus($("dock").children[Math.min(c,$("dock").children.length-1)])}},60000);
 
 /* ---------- load ---------- */
